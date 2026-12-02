@@ -168,6 +168,18 @@ skills에서 https://github.com/anthropics/skills/tree/main/skills
 
 
 
+/
+
+git init (초기화) 각 프로젝트를 무조건 한번씩만하면끝나
+commit (세이브포인트) 여러번 해줘야한다. 
+
+비주얼 코드, 깃허브에서는 코밋 지점을 보여줌.
+
+
+h1 제목
+p 문장
+
+
 
 
 
