@@ -1,0 +1,179 @@
+퀵타임 플레이어 앱. 맥이랑아이폰연결
+오픈클로 
+클라라 맥미니 제임스 5090gpu 엠마가 맥스튜디오-컴퓨터 연결하는 셋업
+
+핸드폰에서 바로 컴퓨터 파일을 모든걸 수정할수있어.
+버스던 어디던 컴퓨턴 파일들을 모두 접근할수있어.
+
+집에서 계속 켜두는컴퓨터가 필요하긴함.
+여기서 연결하고싶어도 잠금이거나 꺼져있으면못하지. 윈도우 슬립모드해두면좋긴하지.
+클라우드컴퓨터를 빌려서하는방법. AWS(한달3만-5만)에서 컴퓨터 빌려주기도해.
+클라우드 셋업해두면 대여해둔게 안보이고 
+
+터미널 ssh 프로토콜을통해 오픈클로라는 다른 컴퓨터로 접근이 가능해.
+클라우드셋업이면 컴퓨터없이 터미널로 접근이돼. 근데 실물이없으니 잘 안와닿아.
+(이건 셋업하는건 따로 공지를 줄게)
+
+
+2주차 시작!
+AI Workplace= folder(project)
+files-code-agents
+
+MD파일은 에이아이가 제일좋아하는 파일
+opus는 텍스트파일. 이미지 생성 능력이없음. 어려운답을한다는건 머리가좋긴하다는것.
+이미지 생성방법을 알려주면 얘도 쓸수있기는함. 컨피와이. 나노바나나
+opus모델이 그림도 충분히 잘만들더라. API키를 줘서.. 이미지생성 ai를 연결시켜줬다.
+
+컴퓨터에 클로드를 깔면 "오늘날씨"를 알고싶으면 어떡할까?
+날씨업체. 날씨정보들을 서버에다가 다기록해놔. API라는 형태로 팔아.
+안정적으로 실시간 날씨정보를 가져올수있어. 이걸 개발자들이 과거엔 했었음.
+ai 이미지업체로부터  (구글. 미드저니.오픈에이아이.qwen콴/ 영상 byteplus틱톡.)
+업체를 잘고르는게 중요하다.
+이미지생성은 보통은 다 유료.
+
+아스트라 등 새로나온걸쓸수있다. 오픈에이아이는 챗지피티계열만 쓸수있어
+
+써드파티들이 그래서 떠오른다.
+fal.ai 가성비가 좋은 이미지모음집.
+콴. 제트이미지->6원9원밖에안함. ai이미지 많이 만들고싶은사람은 여기서 쓰는것도 좋아. 저렴.
+모델 이름을 적절해서 주기도해. 나노바나나를써서 이미지 만들어줘 하면 만들어준다.
+플럭스모델 가성비가 좋음. 씨댄스6.0, BFL,  새로생겼을 때 프로모션을 주기는함.그때그때 기준에 
+따라 비교를 해주는게 좋아. 힉스필드 1.5배의 가격. 마케팅을 잘한사례. 
+사업자 모델을 제공해주는 묶음집이라고 보면돼. https://fal.ai/explore
+
+
+김치찌개만들어줘 하면 똥이나온다.
+
+프롬프트 엔지니어)
+이미지프롬프트
+영어, 사진용어, 디테일묘사
+
+sol-text, 이미지.
+GPT이미지 2.6에서 만들어줘.
+
+다른 fal.ai를 통해서하면 사진 합성의 이미지 그림체가 훨씬 달라진다. 
+
+
+
+/
+pdf를많이 쓰는 이유. 공유하기가 쉬워서 쓴다. 
+
+/
+컨트롤 +쉬프트+F(폴더)
+.우클릭해서 익스플로러에서보기 하면 바로 열림!
+
+/
+api키는 처음 발급받았을때 꼭 저장해두자.
+
+/
+
+나노바나나 200원이나해.
+가성비 모델을 써보고싶다면? 
+클로드한테 그것마저 시켜도돼.(어떤 스타일이 어울릴지, 가격은 뭐가싼지까지 판단을 맡겨도된다는소리)
+
+/
+지난시간에 만든 음식 사진들 ai이미지 모델로 다른 이미지로 교체하고싶어..
+fal에서 가성비있는 퀄리티 있고 가격 낮은 이미지 모텔을 추천해줘.
+/
+가성비 좋은 모델 3개 골라서 덮밥 썸네일 다시 만들어줘
+API key: 내 키 넣기.
+
+
+/
++
+fal 이미지 모델 현재 가격 품질조사해줌.
+
+가성비 모델 세개
+지피티 이미지.2.5
+시드림 5.5 바이댄스
+뮤즈이미지메타 
++
+수정해줘 하면 어차피 알아서해줌.
+
+
+포토샵은 씨피유를 엄청 많이 잡아먹는 게 그렇다. 
+하이쿠를쓰면 포토샵처럼 김치 채도를 다 뺄거야.
+김치->백김치만 저부분만 색이 빠지면 경계가 생김. 
+이미지 에딧 모델을 쓰는게 더낫겠다는 인지까지 하고있어.
+
+/
+
+마지막 muse로 만든 사진에서 김치를 백김치로바꾼사진을 얻고싶어 어떤 이미지 edit모델을 쓰면 좋겠니?
+fal에서 적당한 이미지를 찾아보겠다고함. 
+
+/
+
+flare를 추천함
+
+/
+
+아웃풋은 마다마다 좀 다를수도있다..
+
+/
+
+GPT 이미지는 경험이 좁아진다고생각한다..
+
+/
+업체의 마케팅을 보지마라 실제로 무슨 모델을 쓰는지를 봐라
+
+바이트댄스는 엄청 촌스러운데 가격이 반값이다. 근데 힉스필드..
+씨댄스가 좋다... 씨댄스 2.5 초단위 6천원. 
+
+
+선생님이쓰셨던 광고
+Controlled multi-shot sequence, 20 seconds, eleven timed shots, hard cuts on action. Photorealistic live-action comedy commercial inside a bright modern Korean apartment at sunrise, warm golden morning light through sheer curtains, pale oak floors polished to a mirror shine like a sheet of ice, real lenses, natural motion blur on fast objects.
+
+CAST —
+CURLER — the young woman in Image 1. Image 1 defines her face, hair, makeup and full outfit; if Image 1 is a character sheet, use only her identity and outfit, not its white background, multi-view layout or inset panels. MOM's deadpan daughter, a perfectionist who treats this morning delivery like an Olympic final; calm, focused and secretly devoted.
+MOM — the woman in Image 2. Image 2 defines her face, hair, makeup and full outfit; if Image 2 is a character sheet, use only her identity and outfit, not its background or layout. Every morning she dreads her first step, so she sits frozen on the edge of her bed with her bare feet hovering above the floor.
+SWEEPERS — exactly two more family members: DAD, a man in his early sixties with neat grey hair in a white undershirt and grey-checked pajama pants, holding a straw broom; BROTHER, a man in his late twenties with messy black hair in a grey hoodie and navy shorts, holding a flat floor mop.
+DOG — one small fluffy white Maltese dog.
+THE BOX — the product box in Image 3: a palm-sized white box with a teal ribbon-wave graphic and its printed label. It is the only box in the film and keeps exactly the shape, colors and printed label of Image 3 in every shot.
+
+Dialogue language: Korean. Exactly two short spoken lines, each spoken once: CURLER says the first quoted line out loud on camera in a low, flat, teasing voice, her lips clearly shaping every syllable; MOM says the second quoted line out loud in a soft, surprised, warm voice, her lips clearly shaping every syllable. Every other sound is ambience and effects. Only the quoted lines are voiced; the directions stay silent.
+
+SETTING —
+HALLWAY: a long straight apartment hallway, about twelve meters, running from the bright living room to MOM's bedroom door at its far end; the oak floor gleams like ice; a toy car and a laundry basket sit against the walls. CURLER starts at the living-room end.
+BEDROOM: a calm bedroom with a white bed; MOM sits on the edge of the bed facing the open doorway. On the floor in front of the bed lies a large round rug printed with concentric blue, white and red rings like a curling target, with MOM's pink slippers side by side at its center.
+SCREEN GEOGRAPHY in every side shot of the hallway: CURLER and the living room stay on screen-LEFT, MOM's bedroom stays on screen-RIGHT, and THE BOX always glides from screen-left to screen-right.
+CURLING DELIVERY: CURLER crouches in a curling delivery stance, holding THE BOX upright on the floor by its top edge like a curling stone; she pushes off, slides forward low on one knee and releases it with a gentle twist; THE BOX glides upright on its flat bottom, slowly rotating, never tipping over.
+
+0.0–2.6s — Medium close-up of MOM at sunrise, sitting on the edge of the bed, both bare feet hovering a few centimeters above the cold floor, toes curled, eyes squeezed shut, hands gripping the duvet in dread of the first step. An alarm clock ticks.
+2.6–6.0s — Medium close-up in beauty-commercial framing at the living-room end of the hallway, camera low in front of CURLER and slightly to her left at her eye level, about one and a half meters away: her face in a flattering three-quarter view, eyes and mouth clearly visible, warm sunlight across her face, long lens with shallow depth of field, the long hallway soft behind her. She crouches in delivery stance with THE BOX upright on the floor in front of her, label toward the lens, calm half-lidded eyes; with a faint smirk, eyes on the bedroom far down the hallway, she says out loud: {아침 첫 발 무섭지 아주?} Then she lowers her chin and aims.
+6.0–7.0s — Extreme close-up of her eyes narrowing onto the target, one loose strand of hair falling across her brow.
+7.0–8.0s — Floor-level view down the whole hallway like a curling sheet, the boards gleaming; far away through the open bedroom door, the ringed rug and MOM's bare feet hovering above its center.
+8.0–9.4s — Low side shot along the floor: CURLER pushes off and glides forward on one knee in a long, perfect curling slide, arm extended, releasing THE BOX with a gentle twist; THE BOX glides off toward screen-right, slowly rotating.
+9.4–11.0s — Low wide shot from just behind the gliding BOX: DAD and BROTHER burst out of two side doors and sweep furiously right in front of THE BOX with the straw broom and the flat mop, faces deadly serious; the DOG leaps over THE BOX in slow motion, ears flying.
+11.0–12.4s — Top-down view straight down onto the hallway: THE BOX curls gently past the toy car and the laundry basket, DAD and BROTHER sweeping on either side, heading through the bedroom door.
+12.4–14.0s — Floor-level slow-motion close-up in the bedroom: MOM's bare foot slowly descends toward the rug; THE BOX slides into frame and stops exactly at the center of the rings between the two pink slippers, front label facing the lens; her foot settles softly into one slipper beside it.
+14.0–15.6s — Close-up of MOM, camera low in front of her: she opens her eyes, looks down at THE BOX, lifts it with both hands and reads the label, then says out loud, surprised and touched: {옵티스텝?}
+15.6–17.0s — Medium-wide shot from the bedroom doorway looking back down the hallway: CURLER still frozen at the end of her slide, one arm extended; DAD and BROTHER frozen mid-sweep, breathless; the DOG sits.
+17.0–20.0s — One continuous wide shot from inside the bedroom, held steady: MOM rises from the bed and stands at the center of the rug in her pink slippers with an easy, light step, holding THE BOX at chest height with its front label facing the camera, smiling warmly; behind her down the hallway, CURLER stands up and nods once, DAD and BROTHER raise the broom and the mop like a winning team, the DOG wags its tail. Hold this final picture until 20s.
+
+SOUND — morning birds outside, an alarm clock ticking, the soft hiss of the box gliding over wood, the brisk rhythmic scratch of the broom and the mop, little dog paws, one soft thud as the box stops, one hushed gasp from MOM, the creak of the bed.
+CONSISTENCY — CURLER and MOM keep exactly the look from Image 1 and Image 2 in every shot; DAD, BROTHER and the DOG keep the looks described above; THE BOX keeps exactly the look of Image 3. Exactly one CURLER, one MOM, one DAD, one BROTHER, one DOG and one BOX. Each face stays distinct. THE BOX travels on one visible continuous path from CURLER's hand to the rug.
+GUARD — No subtitles, no captions, no added on-screen text, no logo, no watermark throughout; the only lettering anywhere is the printed packaging of THE BOX exactly as in Image 3. No background music, keep only the diegetic sound listed above. No brand marks on clothing. No sudden jerks, twitches or sped-up motion; no gulping, hiccup or throat sounds; faces never distort or blend. Nobody looks into or addresses the camera. No object appears, disappears, floats in place or morphs into another object. No split screen, no panels, no inset frames. Nobody speaks other than CURLER's one line and MOM's one line.
+-
+
+
+github 드라이브같은거
+오픈소스.
+버전정보를 사람들과 공유할수도있어. 
+이부분은 수정해줄수있을것같다면 공동작업도 가능하게 해준다.
+
+skills에서 https://github.com/anthropics/skills/tree/main/skills
+워드를 pdf로 만들기도 알아서 해주는 기능들을 투명하게공개해줌.
+/
+필요한 소스파일들, 필요한 작업물, 프로젝트를 외부사람들과 공유하고 쓸수있다.
+
+
+
+
+
+
+
+
+
+
+
+
