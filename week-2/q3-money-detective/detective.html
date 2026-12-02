@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가계부 탐정 — 내 돈이 샌 곳 찾기</title>
+<style>
+  :root { --paper:#f6f0e1; --ink:#2b2420; --red:#b3261e; --muted:#7a6e60; --line:#d8ccb4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#3a312a; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color:var(--ink); }
+  .notebook { max-width: 820px; margin: 32px auto; background: var(--paper); padding: 32px 36px; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  h1 { margin:0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  h2 { font-size: 18px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-top: 32px; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align:left; }
+  td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+  .del { border:none; background:none; color:var(--muted); cursor:pointer; }
+  form { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  input, select, button { font: inherit; padding: 6px 8px; border:1px solid var(--line); border-radius:4px; background:#fffdf7; }
+  button[type=submit] { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor:pointer; }
+  .bar-row { display:grid; grid-template-columns: 90px 1fr 90px; gap:8px; align-items:center; margin:6px 0; font-size:14px; }
+  .bar { height: 14px; background: var(--ink); border-radius: 2px; }
+  .bar.top { background: var(--red); }
+  .suspect { border:1px dashed var(--ink); padding:12px 14px; margin:10px 0; border-radius:4px; background:#fffaf0; }
+  .suspect b { color: var(--red); }
+  .verdict { margin-top: 24px; padding: 16px; border: 3px double var(--red); color: var(--red); font-weight: bold; font-size: 17px; transform: rotate(-1deg); }
+  .total { font-size: 20px; font-weight:bold; }
+  .actions { margin-top: 8px; font-size: 13px; }
+  .actions button { cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="notebook">
+  <h1>🕵️ 가계부 탐정 수첩</h1>
+  <p class="sub">사건명: <b>내 돈이 샌 곳을 찾아라</b> · 수사관: [내 이름]</p>
+
+  <h2>📒 증거 목록 (가계부)</h2>
+  <table>
+    <thead><tr><th>날짜</th><th>내용</th><th>분류</th><th class="num">금액</th><th>충동?</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+    <tfoot><tr><td colspan="3">총 지출</td><td class="num total" id="total"></td><td colspan="2"></td></tr></tfoot>
+  </table>
+  <form id="add">
+    <input name="date" placeholder="12/02" size="6" required>
+    <input name="item" placeholder="내용 (예: 편의점 과자)" required>
+    <select name="cat">
+      <option>간식</option><option>음료</option><option>식사</option><option>배달</option>
+      <option>교통</option><option>쇼핑</option><option>게임/구독</option><option>기타</option>
+    </select>
+    <input name="amount" type="number" placeholder="금액" min="0" step="100" required style="width:100px">
+    <label style="align-self:center"><input type="checkbox" name="impulse"> 충동</label>
+    <button type="submit">증거 추가</button>
+  </form>
+  <div class="actions">
+    <button id="reset">예시 가계부로 되돌리기</button>
+    <button id="clear">모두 지우고 내 가계부 쓰기</button>
+  </div>
+
+  <h2>📊 분류별 지출</h2>
+  <div id="bars"></div>
+
+  <h2>🔍 용의자 순위</h2>
+  <div id="suspects"></div>
+
+  <div class="verdict" id="verdict"></div>
+</div>
+
+<script>
+// 예시 가계부 — Claude에게 "내 지출로 바꿔줘" 하면 이 부분이 바뀌어요.
+const SAMPLE = [
+  { date: "11/23", item: "편의점 과자",        cat: "간식",      amount: 3500,  impulse: true  },
+  { date: "11/23", item: "버스",               cat: "교통",      amount: 1500,  impulse: false },
+  { date: "11/24", item: "아이스 아메리카노",  cat: "음료",      amount: 4500,  impulse: false },
+  { date: "11/24", item: "떡볶이 배달",        cat: "배달",      amount: 18000, impulse: true  },
+  { date: "11/25", item: "편의점 음료수",      cat: "음료",      amount: 2000,  impulse: true  },
+  { date: "11/25", item: "학교 앞 분식",       cat: "식사",      amount: 6000,  impulse: false },
+  { date: "11/26", item: "아이스 아메리카노",  cat: "음료",      amount: 4500,  impulse: false },
+  { date: "11/26", item: "게임 아이템",        cat: "게임/구독", amount: 9900,  impulse: true  },
+  { date: "11/27", item: "편의점 과자",        cat: "간식",      amount: 2800,  impulse: true  },
+  { date: "11/27", item: "버스",               cat: "교통",      amount: 1500,  impulse: false },
+  { date: "11/28", item: "아이스 아메리카노",  cat: "음료",      amount: 4500,  impulse: false },
+  { date: "11/28", item: "치킨 배달",          cat: "배달",      amount: 22000, impulse: true  },
+  { date: "11/29", item: "다이소 문구",        cat: "쇼핑",      amount: 7000,  impulse: true  },
+  { date: "11/30", item: "편의점 과자",        cat: "간식",      amount: 3200,  impulse: true  },
+  { date: "11/30", item: "아이스 아메리카노",  cat: "음료",      amount: 4500,  impulse: false },
+];
+
+const KEY = "money-detective-v1";
+let data = JSON.parse(localStorage.getItem(KEY) || "null") || SAMPLE.slice();
+const won = n => n.toLocaleString("ko-KR") + "원";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const save = () => { localStorage.setItem(KEY, JSON.stringify(data)); render(); };
+
+function render() {
+  const total = data.reduce((s, r) => s + r.amount, 0);
+  document.getElementById("rows").innerHTML = data.map((r, i) => `
+    <tr><td>${esc(r.date)}</td><td>${esc(r.item)}</td><td>${esc(r.cat)}</td>
+    <td class="num">${won(r.amount)}</td><td>${r.impulse ? "⚡" : ""}</td>
+    <td><button class="del" data-i="${i}" title="삭제">✕</button></td></tr>`).join("");
+  document.getElementById("total").textContent = won(total);
+
+  // 분류별
+  const byCat = {};
+  data.forEach(r => byCat[r.cat] = (byCat[r.cat] || 0) + r.amount);
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const max = cats.length ? cats[0][1] : 1;
+  document.getElementById("bars").innerHTML = cats.map(([c, v], i) => `
+    <div class="bar-row"><span>${esc(c)}</span>
+    <div class="bar ${i === 0 ? "top" : ""}" style="width:${(v / max) * 100}%"></div>
+    <span style="text-align:right">${won(v)}</span></div>`).join("") || "<p>증거가 없어요.</p>";
+
+  // 용의자: 같은 내용 반복(티끌), 큰 한 방, 충동구매
+  const byItem = {};
+  data.forEach(r => { const k = r.item; byItem[k] = byItem[k] || { n: 0, sum: 0 }; byItem[k].n++; byItem[k].sum += r.amount; });
+  const repeat = Object.entries(byItem).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].sum - a[1].sum)[0];
+  const biggest = data.slice().sort((a, b) => b.amount - a.amount)[0];
+  const impulseSum = data.filter(r => r.impulse).reduce((s, r) => s + r.amount, 0);
+
+  const pct = v => total ? Math.round(v / total * 100) : 0;
+  const s = [];
+  if (repeat) s.push(`<div class="suspect">🐜 <b>티끌 용의자: ${esc(repeat[0])}</b><br>
+    ${repeat[1].n}번 반복해서 총 ${won(repeat[1].sum)} (전체의 ${pct(repeat[1].sum)}%). 한 번은 작아도 모이면 커요.</div>`);
+  if (biggest) s.push(`<div class="suspect">💣 <b>한 방 용의자: ${esc(biggest.item)}</b><br>
+    한 번에 ${won(biggest.amount)} (전체의 ${pct(biggest.amount)}%).</div>`);
+  if (impulseSum) s.push(`<div class="suspect">⚡ <b>충동 용의자</b><br>
+    충동으로 표시한 지출이 총 ${won(impulseSum)} (전체의 ${pct(impulseSum)}%).</div>`);
+  document.getElementById("suspects").innerHTML = s.join("") || "<p>아직 용의자가 없어요.</p>";
+
+  document.getElementById("verdict").textContent = cats.length
+    ? `🔴 수사 결과: 가장 많이 샌 곳은 「${cats[0][0]}」 — ${won(cats[0][1])} (전체의 ${pct(cats[0][1])}%)`
+    : "수사할 증거를 먼저 추가하세요.";
+}
+
+document.getElementById("add").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  data.push({ date: f.date.value.trim(), item: f.item.value.trim(), cat: f.cat.value,
+              amount: Number(f.amount.value), impulse: f.impulse.checked });
+  f.reset();
+  save();
+});
+document.getElementById("rows").addEventListener("click", e => {
+  if (e.target.matches(".del")) { data.splice(+e.target.dataset.i, 1); save(); }
+});
+document.getElementById("reset").onclick = () => { data = SAMPLE.slice(); save(); };
+document.getElementById("clear").onclick = () => { if (confirm("가계부를 모두 지울까요?")) { data = []; save(); } };
+render();
+</script>
+</body>
+</html>
