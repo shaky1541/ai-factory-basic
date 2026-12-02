@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@nyang_chef_mochi | 모찌그램</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --text: #262626;
+      --muted: #8e8e8e;
+      --line: #dbdbdb;
+      --bg: #fafafa;
+      --blue: #0095f6;
+      --red: #ed4956;
+      --ring: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; }
+    img { display: block; }
+    svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- 상단 바 ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 935px; margin: 0 auto;
+      height: 60px; padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .wordmark { font-family: "Lobster", cursive; font-size: 30px; }
+    .search {
+      background: #efefef; border-radius: 8px;
+      padding: 6px 14px; width: 240px; color: var(--muted);
+    }
+    .top-icons { display: flex; gap: 20px; }
+
+    main { max-width: 935px; margin: 0 auto; padding: 30px 20px 60px; }
+
+    /* ---------- 프로필 ---------- */
+    .profile { display: grid; grid-template-columns: 290px 1fr; align-items: center; margin-bottom: 44px; }
+    .avatar-ring {
+      width: 160px; height: 160px; margin: 0 auto;
+      border-radius: 50%; padding: 4px; background: var(--ring);
+    }
+    .avatar-ring img {
+      width: 100%; height: 100%; border-radius: 50%;
+      object-fit: cover; border: 4px solid #fff; background: #fff;
+    }
+    .profile-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .username { font-size: 20px; font-weight: 400; }
+    .verified { color: var(--blue); font-size: 16px; }
+    .btn {
+      border-radius: 8px; padding: 7px 16px; font-weight: 600; font-size: 14px;
+      background: #efefef;
+    }
+    .btn.blue { background: var(--blue); color: #fff; }
+    .btn.blue.following { background: #efefef; color: var(--text); }
+    .stats { display: flex; gap: 40px; margin: 20px 0; font-size: 16px; list-style: none; }
+    .stats b { font-weight: 600; }
+    .bio b { font-weight: 600; }
+    .bio .cat { color: var(--muted); }
+    .bio a { color: #00376b; text-decoration: none; }
+
+    /* ---------- 하이라이트 (스토리) ---------- */
+    .highlights { display: flex; gap: 36px; padding: 0 20px 44px; overflow-x: auto; }
+    .hl { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 77px; font-size: 12px; font-weight: 600; }
+    .hl .ring { width: 77px; height: 77px; border-radius: 50%; padding: 3px; background: var(--ring); }
+    .hl .ring.seen { background: var(--line); }
+    .hl img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #fff; }
+
+    /* ---------- 탭 ---------- */
+    .tabs { border-top: 1px solid var(--line); display: flex; justify-content: center; gap: 60px; }
+    .tab {
+      display: flex; align-items: center; gap: 6px;
+      padding: 16px 0; font-size: 12px; font-weight: 600; letter-spacing: 1px;
+      color: var(--muted); border-top: 1px solid transparent; margin-top: -1px;
+    }
+    .tab svg { width: 12px; height: 12px; }
+    .tab.on { color: var(--text); border-color: var(--text); }
+
+    /* ---------- 게시물 그리드 ---------- */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .cell { position: relative; aspect-ratio: 1; overflow: hidden; background: #eee; cursor: pointer; }
+    .cell img { width: 100%; height: 100%; object-fit: cover; }
+    .cell .multi { position: absolute; top: 8px; right: 8px; color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.5)); }
+    .cell .multi svg { width: 22px; height: 22px; fill: #fff; stroke: none; }
+    .cell .hover {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,.3); color: #fff;
+      display: flex; align-items: center; justify-content: center; gap: 26px;
+      font-weight: 700; font-size: 16px; opacity: 0; transition: opacity .15s;
+    }
+    .cell:hover .hover { opacity: 1; }
+    .cell .hover span { display: flex; align-items: center; gap: 6px; }
+    .cell .hover svg { fill: #fff; stroke: #fff; width: 20px; height: 20px; }
+
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px 20px 40px; }
+
+    /* ---------- 게시물 팝업 ---------- */
+    .modal {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,.65);
+      display: none; align-items: center; justify-content: center; padding: 30px 60px;
+    }
+    .modal.open { display: flex; }
+    .modal .close { position: fixed; top: 14px; right: 20px; color: #fff; }
+    .modal .close svg { width: 28px; height: 28px; }
+    .post {
+      background: #fff; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+      width: min(1100px, 100%); height: min(720px, 100%); border-radius: 4px; overflow: hidden;
+    }
+    .media { position: relative; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .media img { width: 100%; height: 100%; object-fit: contain; user-select: none; }
+    .media .slide-cap {
+      position: absolute; left: 14px; bottom: 34px;
+      background: rgba(0,0,0,.6); color: #fff; padding: 4px 12px; border-radius: 14px; font-size: 13px;
+    }
+    .arrow {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,.85); display: grid; place-items: center;
+    }
+    .arrow svg { width: 16px; height: 16px; stroke-width: 3; }
+    .arrow.prev { left: 12px; } .arrow.next { right: 12px; }
+    .dots { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
+    .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); }
+    .dots i.on { background: #fff; }
+    .big-heart {
+      position: absolute; color: #fff; opacity: 0; pointer-events: none;
+      filter: drop-shadow(0 0 8px rgba(0,0,0,.3));
+    }
+    .big-heart svg { width: 110px; height: 110px; fill: #fff; stroke: none; }
+    .big-heart.pop { animation: heart .8s ease; }
+    @keyframes heart { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: 1; transform: scale(1.15); } 30% { transform: scale(.95); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+
+    .side { display: flex; flex-direction: column; min-height: 0; }
+    .side-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #efefef; }
+    .mini-av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .side-head b, .cmt b { font-weight: 600; }
+    .side-head small { display: block; font-size: 12px; color: var(--muted); }
+    .comments { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .cmt { display: flex; gap: 12px; }
+    .cmt .body { flex: 1; white-space: pre-line; word-break: keep-all; }
+    .cmt .time { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .cmt .emoji-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+    .tag-b { color: #00376b; }
+    .actions { border-top: 1px solid #efefef; padding: 8px 16px 0; }
+    .act-row { display: flex; gap: 14px; }
+    .act-row .save { margin-left: auto; }
+    .act-row button { padding: 6px 0; transition: transform .1s; }
+    .act-row button:active { transform: scale(.85); }
+    .like.on svg { fill: var(--red); stroke: var(--red); }
+    .save.on svg { fill: var(--text); }
+    .likes { font-weight: 600; margin-top: 2px; }
+    .date { font-size: 10px; color: var(--muted); letter-spacing: .3px; margin: 4px 0 12px; text-transform: uppercase; }
+    .add-cmt { display: flex; gap: 10px; align-items: center; border-top: 1px solid #efefef; padding: 12px 16px; }
+    .add-cmt input { flex: 1; border: none; outline: none; font: inherit; }
+    .add-cmt button { color: var(--blue); font-weight: 600; }
+    .add-cmt button:disabled { opacity: .35; cursor: default; }
+
+    /* ---------- 스토리 보기 ---------- */
+    .story {
+      position: fixed; inset: 0; z-index: 60; background: #1a1a1a;
+      display: none; align-items: center; justify-content: center;
+    }
+    .story.open { display: flex; }
+    .story-box { position: relative; width: min(420px, 100vw); height: min(745px, 100vh); background: #000; border-radius: 8px; overflow: hidden; }
+    .story-box img { width: 100%; height: 100%; object-fit: cover; }
+    .bars { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 4px; z-index: 2; }
+    .bars div { flex: 1; height: 2px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
+    .bars span { display: block; height: 100%; width: 0; background: #fff; }
+    .story-top { position: absolute; top: 22px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; color: #fff; z-index: 2; font-weight: 600; text-shadow: 0 0 4px rgba(0,0,0,.5); }
+    .story-top .mini-av { width: 30px; height: 30px; }
+    .story-top small { font-weight: 400; opacity: .8; }
+    .story-top button { margin-left: auto; color: #fff; }
+    .story-cap {
+      position: absolute; left: 16px; right: 16px; bottom: 28px; z-index: 2;
+      background: rgba(255,255,255,.92); border-radius: 12px; padding: 12px 14px; font-size: 14px;
+    }
+    .story-cap b { display: block; font-size: 16px; }
+    .tap { position: absolute; top: 0; bottom: 0; width: 35%; z-index: 1; }
+    .tap.left { left: 0; } .tap.right { right: 0; width: 65%; }
+
+    /* ---------- 모바일 ---------- */
+    @media (max-width: 735px) {
+      .search { display: none; }
+      main { padding: 16px 0 40px; }
+      .profile { grid-template-columns: 96px 1fr; gap: 20px; padding: 0 16px; margin-bottom: 24px; }
+      .avatar-ring { width: 86px; height: 86px; }
+      .stats { gap: 20px; font-size: 14px; }
+      .highlights { gap: 16px; padding: 0 16px 24px; }
+      .hl .ring { width: 64px; height: 64px; }
+      .hl { min-width: 64px; }
+      .grid { gap: 2px; }
+      .modal { padding: 0; }
+      .post { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 100%; border-radius: 0; }
+      .media { aspect-ratio: 1; }
+      .media img { object-fit: cover; }
+      .side-head { order: -1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark">Mochigram</div>
+      <div class="search">🔍 검색</div>
+      <div class="top-icons">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M22 3 9.2 10.1M22 3l-7 18-3.8-8.9L2 9.5z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 프로필 -->
+    <section class="profile">
+      <div class="avatar-ring"><img src="../week-1/quests/images/steps/00_characters.jpg" alt="냥셰프 모찌 프로필"></div>
+      <div>
+        <div class="profile-row">
+          <h1 class="username">nyang_chef_mochi</h1><span class="verified">✔</span>
+          <button class="btn blue" id="followBtn">팔로우</button>
+          <button class="btn">메시지 보내기</button>
+        </div>
+        <ul class="stats">
+          <li>게시물 <b id="postCount">0</b></li>
+          <li>팔로워 <b id="followers">1.2만</b></li>
+          <li>팔로우 <b>2</b></li>
+        </ul>
+        <div class="bio">
+          <b>냥셰프 모찌 🐱👨‍🍳</b><br>
+          <span class="cat">요리사</span><br>
+          퇴근 후 15분, 팬 하나로 끝내는 "간단하게" 레시피 🍳<br>
+          시식단: <a href="#">@toto_rabbit</a> 🐰 · <a href="#">@kongi_hamster</a> 🐹<br>
+          🌶️ 매운맛 주의 · 시즌 2 연재 중
+        </div>
+      </div>
+    </section>
+
+    <!-- 하이라이트 -->
+    <section class="highlights" id="highlights"></section>
+
+    <!-- 탭 -->
+    <div class="tabs">
+      <div class="tab on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>게시물</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>저장됨</div>
+      <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>태그됨</div>
+    </div>
+
+    <!-- 게시물 그리드 -->
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <footer>
+    그림: AI 생성 (fal.ai Nano Banana) · 캐릭터: 오리지널 (모찌, 토토, 콩이)<br>
+    AI 공장장 기초반 · week-1 레시피 북을 SNS 스타일로 다시 꾸몄어요
+  </footer>
+
+  <!-- 게시물 팝업 -->
+  <div class="modal" id="modal">
+    <button class="close" id="closeModal" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <article class="post">
+      <div class="media" id="media">
+        <img id="slideImg" alt="">
+        <div class="slide-cap" id="slideCap"></div>
+        <button class="arrow prev" id="prevSlide" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="arrow next" id="nextSlide" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="dots" id="dots"></div>
+        <div class="big-heart" id="bigHeart"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></div>
+      </div>
+      <div class="side">
+        <div class="side-head">
+          <img class="mini-av" src="../week-1/quests/images/steps/00_characters.jpg" alt="">
+          <div><b>nyang_chef_mochi</b> <span class="verified">✔</span><small id="postLoc"></small></div>
+        </div>
+        <div class="comments" id="comments"></div>
+        <div class="actions">
+          <div class="act-row">
+            <button class="like" id="likeBtn" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></button>
+            <button aria-label="댓글" onclick="document.getElementById('cmtInput').focus()"><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/></svg></button>
+            <button aria-label="공유"><svg viewBox="0 0 24 24"><path d="M22 3 9.2 10.1M22 3l-7 18-3.8-8.9L2 9.5z"/></svg></button>
+            <button class="save" id="saveBtn" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+          <div class="likes">좋아요 <span id="likeCount"></span>개</div>
+          <div class="date" id="postDate"></div>
+        </div>
+        <form class="add-cmt" id="cmtForm">
+          <span>😊</span>
+          <input id="cmtInput" placeholder="댓글 달기..." autocomplete="off">
+          <button id="cmtBtn" disabled>게시</button>
+        </form>
+      </div>
+    </article>
+  </div>
+
+  <!-- 스토리 보기 -->
+  <div class="story" id="story">
+    <div class="story-box">
+      <div class="bars" id="bars"></div>
+      <div class="story-top">
+        <img class="mini-av" src="../week-1/quests/images/steps/00_characters.jpg" alt="">
+        <span id="storyName"></span><small>nyang_chef_mochi</small>
+        <button id="closeStory" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+      <img id="storyImg" alt="">
+      <div class="tap left" id="tapLeft"></div>
+      <div class="tap right" id="tapRight"></div>
+      <div class="story-cap" id="storyCap"></div>
+    </div>
+  </div>
+
+  <script>
+    const IMG = '../week-1/quests/images/';
+    const S = IMG + 'steps/';
+
+    // ===== 게시물 데이터 (위에서부터 최신순) =====
+    const posts = [
+      {
+        id: 'kimchi', title: '지옥맛 김치찌개', hl: '김치찌개', loc: '모찌네 주방 · 1인분 · 20분',
+        date: '11월 30일', likes: 2847, cover: S + 'kimchi_4.jpg',
+        slides: [
+          [S + 'kimchi_4.jpg', '완성! 국물이 용암처럼 빨개요 🌋'],
+          [S + 'kimchi_1.jpg', '1. 재료 썰기'],
+          [S + 'kimchi_2.jpg', '2. 고기 + 김치 볶기'],
+          [S + 'kimchi_3.jpg', '3. 물 붓고 끓이기'],
+          [S + 'kimchi_4.jpg', '4. 두부 넣고 마무리'],
+          [S + 'kimchi_eat.jpg', '시식단 반응 🥵🔥'],
+        ],
+        caption: `👹 지옥맛 실비김치 김치찌개 (1인분 · 🌶️×5)
+일반 김치 대신 실비김치를 넣었어요. 각오하세요!
+
+🛒 재료
+실비김치 1컵(150g) + 국물 2큰술 · 돼지 앞다리살 100g · 두부 1/3모 · 대파 1/3대 · 청양고추 1개 · 물 400ml · 고춧가루·다진 마늘 1/2큰술씩 · 설탕 한 꼬집 · 🥛 우유 한 잔(필수!)
+
+👨‍🍳 만드는 법
+1️⃣ 김치를 한입 크기로, 두부·대파·청양고추도 썰기
+2️⃣ 돼지고기 볶다가 김치 + 설탕 넣고 3분 더
+3️⃣ 물·김치 국물·고춧가루·마늘 넣고 중불 10분
+4️⃣ 두부·청양고추 넣고 3분, 대파 올려 완성
+
+💡 김치를 먼저 볶아야 신맛이 줄어요. 너무 매우면 두부를 더 넣어요.
+
+#냥셰프모찌 #김치찌개 #실비김치 #지옥맛 #1인분요리`,
+        comments: [['🐰', 'toto_rabbit', '머리에서 김이 났어... 우유 어디 있어 🥛🥛'], ['🐹', 'kongi_hamster', '한 숟갈 먹고 기절할 뻔했어요 😭 근데 또 먹고 싶어']],
+      },
+      {
+        id: 'pasta', title: '우유 크림 파스타', hl: '파스타', loc: '모찌네 주방 · 4인분 · 20분',
+        date: '11월 29일', likes: 3512, cover: S + 'pasta_4.jpg',
+        slides: [
+          [S + 'pasta_4.jpg', '완성! 꾸덕꾸덕 🍝'],
+          [S + 'pasta_1.jpg', '1. 면 삶기'],
+          [S + 'pasta_2.jpg', '2. 베이컨 + 마늘 볶기'],
+          [S + 'pasta_3.jpg', '3. 우유 + 치즈 소스'],
+          [S + 'pasta_4.jpg', '4. 면 넣고 버무리기'],
+          [S + 'pasta_eat.jpg', '시식단 반응 😋'],
+        ],
+        caption: `🍝 우유 크림 파스타 (4인분 · 순한맛 😌)
+생크림 없이 냉장고 속 우유 + 슬라이스 치즈로 만들어요.
+
+🛒 재료
+스파게티 400g · 베이컨 200g · 마늘 6쪽 · 우유 600ml · 슬라이스 치즈 4장 · 소금·후추 · 면 삶는 물 3L + 소금 1.5큰술
+
+👨‍🍳 만드는 법
+1️⃣ 소금물에 면 8분 삶기 (면수 한 국자 남겨 두기!)
+2️⃣ 그동안 큰 팬에 베이컨 + 편 마늘을 기름 없이 볶기
+3️⃣ 우유 붓고 약불에서 치즈 녹이기
+4️⃣ 면 넣고 1~2분 졸이며 버무리고, 소금·후추로 간
+
+💡 2인분 → 4인분으로 늘렸어요. 팬이 꽉 차니까 큰 웍을 쓰고, 농도는 면수로 맞춰요.
+
+#냥셰프모찌 #크림파스타 #우유파스타 #냉장고파먹기`,
+        comments: [['🐹', 'kongi_hamster', '드디어 안 매운 거다!! 볼에 가득 넣었어요 🐹💛'], ['🐰', 'toto_rabbit', '얼굴 색이 원래대로 돌아왔어 ㅋㅋ 한 그릇 더!']],
+      },
+      {
+        id: 'jeyuk', title: '불닭 제육덮밥', hl: '제육덮밥', loc: '모찌네 주방 · 1인분 · 15분',
+        date: '11월 28일', likes: 4120, cover: S + 'jeyuk_4.jpg',
+        slides: [
+          [S + 'jeyuk_4.jpg', '완성! 반숙 계란 필수 🥚'],
+          [S + 'jeyuk_1.jpg', '1. 양념 섞기'],
+          [S + 'jeyuk_2.jpg', '2. 고기 + 양파 볶기'],
+          [S + 'jeyuk_3.jpg', '3. 대파 넣고 마무리'],
+          [S + 'jeyuk_4.jpg', '4. 밥 위에 올리기'],
+          [S + 'jeyuk_eat.jpg', '시식단 반응 🥵'],
+        ],
+        caption: `🔥 불닭 맵기 제육덮밥 (1인분 · 🌶️×4)
+"간단하게" 제육볶음을 불닭볶음면 맵기로 올리고 1인분 덮밥으로!
+
+🛒 재료
+대패 삼겹살 200g · 양파 1/2개 · 대파 1/3대 · 밥 1공기 · 계란 1개 · 통깨
+🔥 양념: 불닭소스 1.5 · 고추장 1 · 간장 1 · 설탕 1/2 · 고춧가루 1/2 · 다진 마늘 1/2 (큰술)
+
+👨‍🍳 만드는 법
+1️⃣ 양념 재료 모두 섞기
+2️⃣ 고기 + 양파를 센 불에 볶다가 양념 넣기
+3️⃣ 1~2분 더 볶고 대파 넣어 30초
+4️⃣ 밥 위에 올리고 반숙 계란 + 통깨
+
+💡 반숙 계란이 매운맛 진정제예요.
+
+#냥셰프모찌 #제육덮밥 #불닭 #혼밥 #15분요리`,
+        comments: [['🐰', 'toto_rabbit', '노른자 터뜨려서 겨우 살았다... 🥚🔥'], ['🐹', 'kongi_hamster', '눈물이 핑 돌았는데 숟가락이 안 멈춰요 🥲']],
+      },
+      {
+        id: 'friedrice', title: '계란볶음밥', hl: '볶음밥', loc: '모찌네 주방 · 시즌 1 · 7분',
+        date: '11월 25일', likes: 1893, cover: IMG + '계란볶음밥.jpg',
+        slides: [[IMG + '계란볶음밥.jpg', '7분 완성 계란볶음밥 🍳']],
+        caption: `🍳 계란볶음밥 (시즌 1 · 1인분 · 7분)
+에이전트 기본 레시피(20분, 7단계)를 "간단하게" 줄였어요 → 7분, 4단계!
+
+🛒 재료
+찬밥 1공기 · 계란 2개 · 대파 1/2대 · 간장 1큰술 · 참기름
+
+👨‍🍳 만드는 법
+1️⃣ 송송 썬 대파로 파기름 내기
+2️⃣ 파를 밀고 계란 깨 넣어 반쯤 익히기
+3️⃣ 바로 밥 넣고 같이 볶기
+4️⃣ 팬 가장자리에 간장 눌려 향 내고, 참기름 둘러 완성
+
+💡 당근·양파·햄 다지기 없음, 계란 덜어 두기 없음 → 팬 하나로 끝!
+
+#냥셰프모찌 #계란볶음밥 #7분요리 #시즌1`,
+        comments: [['🐹', 'kongi_hamster', '간장 눌린 냄새 최고예요 👃✨']],
+      },
+      {
+        id: 'jeyuk-s1', title: '제육볶음 (시즌 1)', loc: '모찌네 주방 · 시즌 1 · 15분',
+        date: '11월 25일', likes: 1544, cover: IMG + '제육볶음.jpg',
+        slides: [[IMG + '제육볶음.jpg', '재우는 시간 없는 제육볶음']],
+        caption: `🥩 제육볶음 (시즌 1 · 2인분 · 15분)
+40분짜리 기본 레시피를 15분으로!
+
+🛒 대패 삼겹살 400g · 양파 1개 · 대파 1대
+🧂 양념 1:1:1 공식: 고추장 2 · 간장 2 · 설탕 1 + 고춧가루 1 · 다진 마늘 1 (큰술)
+
+1️⃣ 고기 + 양념 + 양파를 한꺼번에 센 불에 볶기
+2️⃣ 고기가 익으면 대파 넣고 1분 더
+
+💡 얇은 대패 고기라 재울 필요가 없어요.
+
+#냥셰프모찌 #제육볶음 #시즌1`,
+        comments: [['🐰', 'toto_rabbit', '이게 나중에 불닭 버전이 될 줄은... 😇']],
+      },
+      {
+        id: 'pasta-s1', title: '크림 파스타 (시즌 1)', loc: '모찌네 주방 · 시즌 1 · 15분',
+        date: '11월 25일', likes: 1376, cover: IMG + '크림파스타.jpg',
+        slides: [[IMG + '크림파스타.jpg', '생크림 없는 크림 파스타']],
+        caption: `🍝 크림 파스타 (시즌 1 · 2인분 · 15분)
+생크림 + 파마산 → 우유 + 슬라이스 치즈로!
+
+🛒 스파게티 200g · 베이컨 100g · 마늘 3쪽 · 우유 300ml · 슬라이스 치즈 2장 · 소금·후추
+
+1️⃣ 면 삶는 동안 베이컨 + 마늘 볶기 (기름 없이)
+2️⃣ 우유 + 치즈 넣고 녹이기
+3️⃣ 면 넣고 1~2분 졸여 완성
+
+#냥셰프모찌 #크림파스타 #시즌1`,
+        comments: [['🐹', 'kongi_hamster', '우유로도 꾸덕해진다니 신기해요 🥛']],
+      },
+      {
+        id: 'cast', title: '시즌 2 캐릭터 소개', hl: '시식단', loc: '모찌네 주방',
+        date: '11월 27일', likes: 5208, cover: S + '00_characters.jpg',
+        slides: [
+          [S + '00_characters.jpg', '모찌 · 토토 · 콩이'],
+          [S + 'jeyuk_eat.jpg', '제육덮밥 시식'],
+          [S + 'pasta_eat.jpg', '파스타 시식'],
+          [S + 'kimchi_eat.jpg', '김치찌개 시식'],
+        ],
+        caption: `🆕 시즌 2: 냥셰프 모찌의 주방 오픈!
+
+👨‍🍳 냥셰프 모찌 – 요리사 모자를 쓴 주황 줄무늬 아기 고양이. 모든 요리를 직접 해요.
+🐰 토토 – 빨간 목도리를 한 분홍 아기 토끼. 시끄럽고 뭐든 잘 먹어요.
+🐹 콩이 – 볼이 빵빵한 아기 햄스터. 겁은 많지만 먹는 건 진심이에요.
+
+앞으로 매운맛 레시피가 이어집니다... 우유 준비하세요 🥛
+
+#냥셰프모찌 #시즌2 #시식단`,
+        comments: [['🐰', 'toto_rabbit', '시식단 1호 토토 등장! 🐰❤️'], ['🐹', 'kongi_hamster', '저... 매운 건 조금만요... 🥺']],
+      },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => n.toLocaleString('ko-KR');
+    // 좋아요·저장·댓글은 브라우저에 기억해 둬요 (저장이 막힌 환경이면 새로고침 전까지만)
+    let state = { liked: {}, saved: {}, cmts: {} };
+    try { state = JSON.parse(localStorage.getItem('mochigram')) || state; } catch (e) {}
+    const persist = () => { try { localStorage.setItem('mochigram', JSON.stringify(state)); } catch (e) {} };
+    const likeCount = (p) => p.likes + (state.liked[p.id] ? 1 : 0);
+    const heartIcon = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+    const bubbleIcon = '<svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/></svg>';
+    const multiIcon = '<svg viewBox="0 0 24 24"><path d="M7 3h11a3 3 0 0 1 3 3v11h-2V6a1 1 0 0 0-1-1H7z"/><rect x="3" y="7" width="14" height="14" rx="2"/></svg>';
+
+    // ===== 그리드 =====
+    function renderGrid() {
+      $('postCount').textContent = posts.length;
+      $('grid').innerHTML = posts.map((p, i) => `
+        <div class="cell" data-i="${i}">
+          <img src="${p.cover}" alt="${p.title}" loading="lazy">
+          ${p.slides.length > 1 ? `<span class="multi">${multiIcon}</span>` : ''}
+          <div class="hover"><span>${heartIcon}${fmt(likeCount(p))}</span><span>${bubbleIcon}${p.comments.length + (state.cmts[p.id] || []).length}</span></div>
+        </div>`).join('');
+    }
+    $('grid').addEventListener('click', (e) => {
+      const cell = e.target.closest('.cell');
+      if (cell) openPost(+cell.dataset.i);
+    });
+
+    // ===== 게시물 팝업 =====
+    let cur = 0, slide = 0;
+    function openPost(i) {
+      cur = i; slide = 0;
+      const p = posts[i];
+      $('postLoc').textContent = p.loc;
+      $('postDate').textContent = p.date;
+      const av = '<img class="mini-av" src="' + S + '00_characters.jpg" alt="">';
+      const extra = (state.cmts[p.id] || []).map((t) => ['🙂', '나', t, '방금']);
+      $('comments').innerHTML =
+        `<div class="cmt">${av}<div class="body"><b>nyang_chef_mochi</b> ${p.caption.replace(/#(\S+)/g, '<span class="tag-b">#$1</span>')}<div class="time">${p.date}</div></div></div>` +
+        p.comments.concat(extra).map(([emo, user, text, time]) =>
+          `<div class="cmt"><span class="emoji-av" style="background:${user === 'toto_rabbit' ? '#fde3e6' : user === 'kongi_hamster' ? '#fbeaa0' : '#e0f0ff'}">${emo}</span><div class="body"><b>${user}</b> ${escapeHtml(text)}<div class="time">${time || '좋아요 ' + (12 + text.length) + '개 · 답글 달기'}</div></div></div>`
+        ).join('');
+      updateActions();
+      showSlide();
+      $('modal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      history.replaceState(null, '', '#' + p.id);
+    }
+    function closePost() {
+      $('modal').classList.remove('open');
+      document.body.style.overflow = '';
+      history.replaceState(null, '', location.pathname);
+    }
+    function showSlide() {
+      const p = posts[cur];
+      const [src, cap] = p.slides[slide];
+      $('slideImg').src = src;
+      $('slideImg').alt = cap;
+      $('slideCap').textContent = cap;
+      $('prevSlide').style.display = slide > 0 ? '' : 'none';
+      $('nextSlide').style.display = slide < p.slides.length - 1 ? '' : 'none';
+      $('dots').innerHTML = p.slides.length > 1 ? p.slides.map((_, k) => `<i class="${k === slide ? 'on' : ''}"></i>`).join('') : '';
+    }
+    function updateActions() {
+      const p = posts[cur];
+      $('likeBtn').classList.toggle('on', !!state.liked[p.id]);
+      $('saveBtn').classList.toggle('on', !!state.saved[p.id]);
+      $('likeCount').textContent = fmt(likeCount(p));
+    }
+    function toggleLike(force) {
+      const id = posts[cur].id;
+      state.liked[id] = force === undefined ? !state.liked[id] : force;
+      persist(); updateActions(); renderGrid();
+    }
+    function escapeHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+    $('prevSlide').onclick = () => { slide--; showSlide(); };
+    $('nextSlide').onclick = () => { slide++; showSlide(); };
+    $('likeBtn').onclick = () => toggleLike();
+    $('saveBtn').onclick = () => { const id = posts[cur].id; state.saved[id] = !state.saved[id]; persist(); updateActions(); };
+    $('media').ondblclick = () => {
+      toggleLike(true);
+      const h = $('bigHeart'); h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop');
+    };
+    $('closeModal').onclick = closePost;
+    $('modal').onclick = (e) => { if (e.target === $('modal')) closePost(); };
+    $('cmtInput').oninput = (e) => { $('cmtBtn').disabled = !e.target.value.trim(); };
+    $('cmtForm').onsubmit = (e) => {
+      e.preventDefault();
+      const t = $('cmtInput').value.trim(); if (!t) return;
+      const id = posts[cur].id;
+      (state.cmts[id] = state.cmts[id] || []).push(t);
+      persist(); $('cmtInput').value = ''; $('cmtBtn').disabled = true;
+      openPost(cur); slide = 0; renderGrid();
+      $('comments').scrollTop = $('comments').scrollHeight;
+    };
+
+    // ===== 팔로우 버튼 =====
+    $('followBtn').onclick = function () {
+      const on = this.classList.toggle('following');
+      this.textContent = on ? '팔로잉' : '팔로우';
+      $('followers').textContent = on ? '1.2만 + 나' : '1.2만';
+    };
+
+    // ===== 하이라이트 & 스토리 =====
+    const stories = posts.filter((p) => p.hl);
+    $('highlights').innerHTML = stories.map((p, i) =>
+      `<button class="hl" data-i="${i}"><span class="ring"><img src="${p.cover}" alt=""></span>${p.hl}</button>`).join('');
+    $('highlights').addEventListener('click', (e) => {
+      const b = e.target.closest('.hl'); if (!b) return;
+      b.querySelector('.ring').classList.add('seen');
+      openStory(+b.dataset.i);
+    });
+
+    let sIdx = 0, sSlide = 0, timer = null, start = 0;
+    const DUR = 4000;
+    function openStory(i) { sIdx = i; sSlide = 0; $('story').classList.add('open'); document.body.style.overflow = 'hidden'; playStory(); }
+    function closeStory() { cancelAnimationFrame(timer); $('story').classList.remove('open'); document.body.style.overflow = ''; }
+    function playStory() {
+      const p = stories[sIdx];
+      const [src, cap] = p.slides[sSlide];
+      $('storyImg').src = src;
+      $('storyName').textContent = p.hl;
+      $('storyCap').innerHTML = `<b>${cap}</b>${p.title} · ${p.loc.split(' · ').slice(1).join(' · ')}`;
+      $('bars').innerHTML = p.slides.map((_, k) => `<div><span style="width:${k < sSlide ? 100 : 0}%"></span></div>`).join('');
+      cancelAnimationFrame(timer);
+      start = performance.now();
+      const bar = $('bars').children[sSlide].firstElementChild;
+      const tick = (t) => {
+        const r = Math.min(1, (t - start) / DUR);
+        bar.style.width = r * 100 + '%';
+        if (r < 1) timer = requestAnimationFrame(tick); else nextStory();
+      };
+      timer = requestAnimationFrame(tick);
+    }
+    function nextStory() {
+      if (sSlide < stories[sIdx].slides.length - 1) sSlide++;
+      else if (sIdx < stories.length - 1) { sIdx++; sSlide = 0; document.querySelectorAll('.hl .ring')[sIdx].classList.add('seen'); }
+      else return closeStory();
+      playStory();
+    }
+    function prevStory() {
+      if (sSlide > 0) sSlide--;
+      else if (sIdx > 0) { sIdx--; sSlide = 0; }
+      playStory();
+    }
+    $('tapRight').onclick = nextStory;
+    $('tapLeft').onclick = prevStory;
+    $('closeStory').onclick = closeStory;
+
+    // ===== 키보드 =====
+    document.addEventListener('keydown', (e) => {
+      if ($('story').classList.contains('open')) {
+        if (e.key === 'Escape') closeStory();
+        if (e.key === 'ArrowRight') nextStory();
+        if (e.key === 'ArrowLeft') prevStory();
+      } else if ($('modal').classList.contains('open') && document.activeElement !== $('cmtInput')) {
+        if (e.key === 'Escape') closePost();
+        if (e.key === 'ArrowRight' && slide < posts[cur].slides.length - 1) { slide++; showSlide(); }
+        if (e.key === 'ArrowLeft' && slide > 0) { slide--; showSlide(); }
+      }
+    });
+
+    renderGrid();
+    // 주소에 #kimchi 처럼 붙어 있으면 그 게시물을 바로 열기
+    const start0 = posts.findIndex((p) => '#' + p.id === location.hash);
+    if (start0 >= 0) openPost(start0);
+  </script>
+</body>
+</html>
