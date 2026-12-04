@@ -43,28 +43,33 @@ const jobs = {
       "Dark moody navy and black palette with warm golden window light and a red accent glow, dramatic rim light, film grain. " +
       "Leave empty dark space at the bottom third for a title. No text, no letters, no logos.",
   },
+  // 아래 세 장은 포스터(images/poster.png)를 참고 이미지로 넘겨서, 포스터 속 모습 그대로 단독 컷을 뽑아요.
   chiikawa: {
     ratio: "1:1",
+    ref: "poster",
     prompt:
-      STYLE +
-      "Character portrait: Chiikawa, a small white hamster-like creature, wearing a neat tiny navy business suit with a red tie and an employee ID badge, " +
-      "teary but determined eyes, clutching a thick paper stack. Plain dark charcoal background with soft spotlight. No text.",
+      "Using the attached poster as the exact character reference, draw ONLY the white character in the center (Chiikawa) as a solo character portrait. " +
+      "Keep its design identical to the poster: same round white head with small round ears, same teary eyes, same 'w' mouth, same blush, same line style and colours, " +
+      "same navy business suit with red tie, holding the same cracked smartphone in both paws. " +
+      "Full body, centred, plain dark charcoal background with a soft warm spotlight. Remove the other characters, the building and the background. No text.",
   },
   hachiware: {
     ratio: "1:1",
+    ref: "poster",
     prompt:
-      STYLE +
-      "Character portrait: Hachiware, a white cat with a blue-gray split cap of fur on the head, cheerful open-mouth smile, " +
-      "wearing a gray knit vest over a white shirt with a business suit jacket and tie, holding a calendar with March circled in red. " +
-      "Plain dark charcoal background with soft spotlight. No text.",
+      "Using the attached poster as the exact character reference, draw ONLY the cat character on the left (Hachiware) as a solo character portrait. " +
+      "Keep its design identical to the poster: same blue-gray split fur pattern on the head, same pointed gray ears, same cheerful open smile, same blush, same line style and colours, " +
+      "same gray knit vest, white shirt, suit and red tie, holding the same thick fortune-telling book. " +
+      "Full body, centred, plain dark charcoal background with a soft warm spotlight. Remove the other characters, the building and the background. No text.",
   },
   usagi: {
     ratio: "1:1",
+    ref: "poster",
     prompt:
-      STYLE +
-      "Character portrait: Usagi, a cream-yellow rabbit with long upright ears and a wild energetic expression, " +
-      "wearing a crisp white office shirt with rolled sleeves and a black pencil skirt, one fist punched into the air. " +
-      "Plain dark charcoal background with soft spotlight. No text.",
+      "Using the attached poster as the exact character reference, draw ONLY the yellow rabbit character on the right (Usagi) as a solo character portrait. " +
+      "Keep its design identical to the poster: same pale yellow colour, same long upright ears, same mischievous shouting face, same blush, same line style, " +
+      "same white office shirt and black pencil skirt, one fist raised. " +
+      "Full body, centred, plain dark charcoal background with a soft warm spotlight. Remove the other characters, the building and the background. No text.",
   },
 };
 
@@ -75,10 +80,18 @@ mkdirSync(outDir, { recursive: true });
 for (const [name, job] of Object.entries(jobs)) {
   if (only.length && !only.includes(name)) continue;
   process.stdout.write(`${name} 생성 중... `);
-  const res = await fetch("https://fal.run/fal-ai/nano-banana", {
+  const body = { prompt: job.prompt, num_images: 1, aspect_ratio: job.ratio, output_format: "png" };
+  let endpoint = "https://fal.run/fal-ai/nano-banana";
+  if (job.ref) {
+    // 참고 이미지가 있으면 편집(edit) 모드로 보내요.
+    const refPng = readFileSync(join(outDir, `${job.ref}.png`)).toString("base64");
+    body.image_urls = [`data:image/png;base64,${refPng}`];
+    endpoint += "/edit";
+  }
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: job.prompt, num_images: 1, aspect_ratio: job.ratio, output_format: "png" }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     console.error(`실패 (${res.status}): ${(await res.text()).slice(0, 300)}`);
