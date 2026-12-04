@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가계부 대시보드 — 2026년 11월</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f5f4f0;
+    --surface-1: #ffffff;
+    --border: #e4e2dc;
+    --grid: #ecebe6;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --bar: #257de0;
+    --bar-hover: #1b64be;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #262626;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --bar: #338ced; --bar-hover: #6aabf1;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+      --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    min-height: 100vh; background: var(--page); color: var(--text-primary);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    padding: 32px 20px 48px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  header p { margin: 0 0 24px; color: var(--text-secondary); font-size: 14px; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 2px; }
+  .card .hint { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi .label { font-size: 12.5px; color: var(--text-secondary); }
+  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .kpi .sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .donut-wrap { display: flex; gap: 20px; align-items: center; }
+  .donut-wrap svg { flex: 0 0 200px; }
+  .legend { flex: 1; width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .legend td { padding: 5px 0; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  .legend td.n { text-align: right; padding-left: 10px; }
+  .legend td.p { text-align: right; color: var(--text-secondary); width: 52px; }
+  .legend tr { cursor: default; }
+  .legend tr.dim td { opacity: .35; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+  .top3 { list-style: none; margin: 0; padding: 0; }
+  .top3 li { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .top3 li:last-child { border-bottom: none; }
+  .rank { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--grid); }
+  .top3 .what { font-weight: 600; font-size: 14.5px; }
+  .top3 .meta { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+  .top3 .amt { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .daily svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10; display: none;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.5;
+    box-shadow: 0 4px 16px rgba(0,0,0,.12); max-width: 260px;
+  }
+  .tip b { font-size: 13.5px; }
+  .tip .row { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+  .tbl th, .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; font-variant-numeric: tabular-nums; }
+  .tbl td.n, .tbl th.n { text-align: right; }
+  footer { margin-top: 20px; font-size: 12px; color: var(--text-secondary); }
+  @media (max-width: 760px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid2 { grid-template-columns: 1fr; }
+    .donut-wrap { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1>🕵️ 가계부 대시보드 — 2026년 11월</h1>
+    <p>budget.xlsx 「지출내역」 시트 기준 · 가상 데이터</p>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>카테고리별 지출 비율</h2>
+      <p class="hint">조각이나 표 줄에 마우스를 올리면 자세히 보여요</p>
+      <div class="donut-wrap">
+        <svg id="donut" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="카테고리별 지출 비율 도넛 차트"></svg>
+        <table class="legend" id="legend"></table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>가장 큰 지출 TOP 3</h2>
+      <p class="hint">한 번에 가장 많이 나간 돈</p>
+      <ol class="top3" id="top3"></ol>
+    </div>
+  </section>
+
+  <section class="card daily">
+    <h2>날짜별 지출 흐름</h2>
+    <p class="hint">하루에 쓴 돈 합계 · 점선은 하루 평균 · 막대에 마우스를 올리면 그날 내역이 보여요</p>
+    <svg id="daily" viewBox="0 0 1000 300" role="img" aria-label="날짜별 지출 막대 차트"></svg>
+  </section>
+
+  <details class="card">
+    <summary>전체 내역 표로 보기 (79건)</summary>
+    <table class="tbl" id="table"></table>
+  </details>
+
+  <footer>숫자는 budget.xlsx와 같은 데이터로 계산했어요. 엑셀 「카테고리별합계」 시트의 합계와 맞춰 보세요.</footer>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+
+<script>
+// budget.xlsx 「지출내역」 시트에서 가져온 데이터 [날짜, 사용처, 카테고리, 금액]
+const ROWS = [["2026-11-01", "독서실 월 이용권", "기타", 100000], ["2026-11-01", "돈까스집", "식비", 17700], ["2026-11-01", "라멘집", "식비", 14300], ["2026-11-02", "교통카드 충전", "교통", 50000], ["2026-11-02", "백반집", "식비", 16000], ["2026-11-02", "스타벅스", "카페", 5900], ["2026-11-03", "ChatGPT Plus", "구독", 29000], ["2026-11-03", "학교 앞 김밥집", "식비", 14500], ["2026-11-04", "백반집", "식비", 12800], ["2026-11-04", "학식", "식비", 12500], ["2026-11-04", "메가커피", "카페", 2000], ["2026-11-05", "Claude Pro", "구독", 29000], ["2026-11-05", "편의점 간식", "기타", 4800], ["2026-11-05", "중국집", "식비", 17600], ["2026-11-06", "택시", "교통", 14800], ["2026-11-06", "배달앱 - 치킨", "배달", 24000], ["2026-11-06", "학식", "식비", 13000], ["2026-11-07", "편의점 도시락", "식비", 11300], ["2026-11-07", "메가커피", "카페", 2000], ["2026-11-08", "교통카드 충전", "교통", 50000], ["2026-11-08", "편의점 도시락", "식비", 10700], ["2026-11-09", "주유소", "교통", 30000], ["2026-11-09", "편의점 간식", "기타", 3600], ["2026-11-09", "버거 매장", "식비", 15900], ["2026-11-10", "학식", "식비", 17100], ["2026-11-10", "투썸플레이스", "카페", 6500], ["2026-11-11", "마라탕", "식비", 11600], ["2026-11-11", "메가커피", "카페", 2000], ["2026-11-12", "컷백", "구독", 12000], ["2026-11-12", "국밥집", "식비", 13200], ["2026-11-12", "학교 앞 김밥집", "식비", 17400], ["2026-11-13", "택시(심야)", "교통", 21600], ["2026-11-13", "배달앱 - 떡볶이", "배달", 19500], ["2026-11-13", "학교 앞 김밥집", "식비", 14300], ["2026-11-14", "교통카드 충전", "교통", 50000], ["2026-11-14", "백반집", "식비", 11500], ["2026-11-14", "버거 매장", "식비", 12700], ["2026-11-15", "마라탕", "식비", 15100], ["2026-11-15", "백반집", "식비", 11000], ["2026-11-15", "스타벅스", "카페", 6300], ["2026-11-16", "편의점 간식", "기타", 5200], ["2026-11-16", "국밥집", "식비", 17600], ["2026-11-16", "학교 앞 김밥집", "식비", 12500], ["2026-11-17", "중국집", "식비", 11700], ["2026-11-17", "메가커피", "카페", 2000], ["2026-11-18", "온라인 쇼핑 - 후드티", "쇼핑", 39000], ["2026-11-18", "중국집", "식비", 12200], ["2026-11-19", "분식집", "식비", 18100], ["2026-11-19", "컴포즈커피", "카페", 1800], ["2026-11-20", "교통카드 충전", "교통", 50000], ["2026-11-20", "배달앱 - 피자", "배달", 27900], ["2026-11-20", "마라탕", "식비", 10400], ["2026-11-20", "샌드위치 가게", "식비", 12900], ["2026-11-21", "학식", "식비", 16300], ["2026-11-21", "스타벅스", "카페", 5900], ["2026-11-22", "편의점 간식", "기타", 4100], ["2026-11-22", "분식집", "식비", 15600], ["2026-11-23", "주유소", "교통", 30000], ["2026-11-23", "샌드위치 가게", "식비", 12100], ["2026-11-24", "백반집", "식비", 10800], ["2026-11-24", "편의점 도시락", "식비", 14400], ["2026-11-24", "메가커피", "카페", 2000], ["2026-11-25", "다이소", "쇼핑", 8000], ["2026-11-25", "돈까스집", "식비", 16900], ["2026-11-25", "버거 매장", "식비", 17400], ["2026-11-26", "교통카드 충전", "교통", 50000], ["2026-11-26", "마라탕", "식비", 11700], ["2026-11-26", "편의점 도시락", "식비", 15000], ["2026-11-27", "택시", "교통", 13600], ["2026-11-27", "돈까스집", "식비", 13900], ["2026-11-27", "편의점 도시락", "식비", 13700], ["2026-11-28", "돈까스집", "식비", 11100], ["2026-11-28", "학식", "식비", 14000], ["2026-11-28", "투썸플레이스", "카페", 7200], ["2026-11-29", "배달앱 - 족발", "배달", 31000], ["2026-11-29", "편의점 도시락", "식비", 12900], ["2026-11-30", "온라인 쇼핑 - 블루투스 이어폰 케이스", "쇼핑", 15900], ["2026-11-30", "편의점 도시락", "식비", 15400], ["2026-11-30", "편의점 도시락", "식비", 13200]];
+
+// 엑셀 「카테고리별합계」 시트와 같은 순서 · 색은 카테고리에 고정
+const CATS = ["식비", "카페", "배달", "교통", "쇼핑", "구독", "기타"];
+const COLOR = Object.fromEntries(CATS.map((c, i) => [c, `var(--s${i + 1})`]));
+
+const won = n => n.toLocaleString("ko-KR") + "원";
+const man = n => (n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString("ko-KR") + "만" : n.toLocaleString("ko-KR"));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const day = d => +d.slice(8, 10);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+const total = ROWS.reduce((s, r) => s + r[3], 0);
+const byCat = Object.fromEntries(CATS.map(c => [c, { sum: 0, n: 0 }]));
+ROWS.forEach(r => { byCat[r[2]].sum += r[3]; byCat[r[2]].n++; });
+const days = Array.from({ length: 30 }, (_, i) => ({ d: i + 1, sum: 0, items: [] }));
+ROWS.forEach(r => { const o = days[day(r[0]) - 1]; o.sum += r[3]; o.items.push(r); });
+const avg = total / 30;
+const pct = v => (v / total * 100).toFixed(1) + "%";
+const topCat = CATS.slice().sort((a, b) => byCat[b].sum - byCat[a].sum)[0];
+const peak = days.slice().sort((a, b) => b.sum - a.sum)[0];
+
+// ---- tooltip ----
+const tip = document.getElementById("tip");
+function showTip(html, e) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.display = "none";
+
+// ---- KPI ----
+document.getElementById("kpis").innerHTML = [
+  ["이번 달 총 지출", won(total), `${ROWS.length}건`],
+  ["하루 평균", won(Math.round(avg)), "30일 기준"],
+  ["가장 많이 쓴 카테고리", topCat, `${won(byCat[topCat].sum)} · ${pct(byCat[topCat].sum)}`],
+  ["가장 많이 쓴 날", `11월 ${peak.d}일`, `${won(peak.sum)} · ${peak.items.length}건`],
+].map(([l, v, s]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join("");
+
+// ---- 도넛 ----
+const donut = document.getElementById("donut");
+const R = 92, r0 = 58, cx = 100, cy = 100;
+let a0 = -Math.PI / 2;
+const segs = {};
+CATS.forEach(c => {
+  const v = byCat[c].sum; if (!v) return;
+  const a1 = a0 + v / total * Math.PI * 2;
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  const p = (rad, a) => `${cx + rad * Math.cos(a)} ${cy + rad * Math.sin(a)}`;
+  const path = el("path", {
+    d: `M ${p(R, a0)} A ${R} ${R} 0 ${large} 1 ${p(R, a1)} L ${p(r0, a1)} A ${r0} ${r0} 0 ${large} 0 ${p(r0, a0)} Z`,
+    fill: COLOR[c], stroke: "var(--surface-1)", "stroke-width": 2, "stroke-linejoin": "round",
+  }, donut);
+  segs[c] = path;
+  a0 = a1;
+});
+const center1 = el("text", { x: 100, y: 96, "text-anchor": "middle", "font-size": 12, fill: "var(--text-secondary)" }, donut);
+const center2 = el("text", { x: 100, y: 116, "text-anchor": "middle", "font-size": 17, "font-weight": 700, fill: "var(--text-primary)" }, donut);
+const setCenter = c => {
+  center1.textContent = c ? c : "총 지출";
+  center2.textContent = c ? pct(byCat[c].sum) : man(total) + "원";
+};
+setCenter(null);
+
+const legend = document.getElementById("legend");
+const sorted = CATS.filter(c => byCat[c].sum).sort((a, b) => byCat[b].sum - byCat[a].sum);
+legend.innerHTML = sorted.map(c =>
+  `<tr data-c="${c}"><td><span class="sw" style="background:${COLOR[c]}"></span>${c}</td>
+   <td class="n">${won(byCat[c].sum)}</td><td class="p">${pct(byCat[c].sum)}</td></tr>`).join("")
+  + `<tr><td><b>합계</b></td><td class="n"><b>${won(total)}</b></td><td class="p">100%</td></tr>`;
+
+function focusCat(c, e) {
+  CATS.forEach(k => segs[k] && segs[k].setAttribute("opacity", !c || k === c ? 1 : 0.25));
+  legend.querySelectorAll("tr[data-c]").forEach(tr => tr.classList.toggle("dim", !!c && tr.dataset.c !== c));
+  setCenter(c);
+  if (c && e) showTip(`<b>${c}</b><div class="row"><span>합계</span><span>${won(byCat[c].sum)}</span></div>
+    <div class="row"><span>비율</span><span>${pct(byCat[c].sum)}</span></div>
+    <div class="row"><span>건수</span><span>${byCat[c].n}건</span></div>`, e);
+  else hideTip();
+}
+Object.entries(segs).forEach(([c, p]) => {
+  p.addEventListener("mousemove", e => focusCat(c, e));
+  p.addEventListener("mouseleave", () => focusCat(null));
+});
+legend.querySelectorAll("tr[data-c]").forEach(tr => {
+  tr.addEventListener("mousemove", e => focusCat(tr.dataset.c, e));
+  tr.addEventListener("mouseleave", () => focusCat(null));
+});
+
+// ---- TOP 3 ----
+const top3 = ROWS.slice().sort((a, b) => b[3] - a[3]).slice(0, 3);
+document.getElementById("top3").innerHTML = top3.map((r, i) => `
+  <li><span class="rank">${i + 1}</span>
+  <div><div class="what">${esc(r[1])}</div>
+  <div class="meta"><span class="sw" style="background:${COLOR[r[2]]}"></span>${r[2]} · 11월 ${day(r[0])}일 · 전체의 ${pct(r[3])}</div></div>
+  <span class="amt">${won(r[3])}</span></li>`).join("");
+
+// ---- 날짜별 막대 ----
+const svg = document.getElementById("daily");
+const W = 1000, H = 300, m = { t: 16, r: 12, b: 34, l: 52 };
+const iw = W - m.l - m.r, ih = H - m.t - m.b;
+const maxV = Math.ceil(Math.max(...days.map(d => d.sum)) / 50000) * 50000;
+const y = v => m.t + ih - v / maxV * ih;
+for (let v = 0; v <= maxV; v += 50000) {
+  el("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+  const t = el("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, svg);
+  t.textContent = v ? man(v) : "0";
+}
+const step = iw / days.length, bw = Math.max(step - 6, 4);
+days.forEach((o, i) => {
+  const x = m.l + i * step + (step - bw) / 2;
+  const h = o.sum / maxV * ih;
+  const rr = Math.min(4, h / 2);
+  // 위쪽만 둥근 막대
+  el("path", {
+    d: `M ${x} ${m.t + ih} V ${m.t + ih - h + rr} Q ${x} ${m.t + ih - h} ${x + rr} ${m.t + ih - h} H ${x + bw - rr} Q ${x + bw} ${m.t + ih - h} ${x + bw} ${m.t + ih - h + rr} V ${m.t + ih} Z`,
+    fill: "var(--bar)", class: "bar", "data-i": i,
+  }, svg);
+  if ((o.d - 1) % 5 === 0 || o.d === 30) {
+    const t = el("text", { x: x + bw / 2, y: H - 12, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" }, svg);
+    t.textContent = `${o.d}일`;
+  }
+  // 막대보다 넓은 투명 히트 영역
+  const hit = el("rect", { x: m.l + i * step, y: m.t, width: step, height: ih, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", e => {
+    svg.querySelectorAll(".bar").forEach(b => b.setAttribute("fill", +b.dataset.i === i ? "var(--bar-hover)" : "var(--bar)"));
+    const items = o.items.slice().sort((a, b) => b[3] - a[3]);
+    showTip(`<b>11월 ${o.d}일 · ${won(o.sum)}</b>` + items.map(r =>
+      `<div class="row"><span><span class="sw" style="background:${COLOR[r[2]]}"></span>${esc(r[1])}</span><span>${won(r[3])}</span></div>`).join(""), e);
+  });
+  hit.addEventListener("mouseleave", () => {
+    svg.querySelectorAll(".bar").forEach(b => b.setAttribute("fill", "var(--bar)"));
+    hideTip();
+  });
+});
+el("line", { x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih, stroke: "var(--text-secondary)", "stroke-width": 1 }, svg);
+el("line", { x1: m.l, x2: W - m.r, y1: y(avg), y2: y(avg), stroke: "var(--text-primary)", "stroke-width": 1.5, "stroke-dasharray": "5 4", "pointer-events": "none" }, svg);
+const al = el("text", { x: W - m.r, y: y(avg) - 6, "text-anchor": "end", "font-size": 11.5, "font-weight": 600, fill: "var(--text-primary)", stroke: "var(--surface-1)", "stroke-width": 4, "paint-order": "stroke", "pointer-events": "none" }, svg);
+al.textContent = `하루 평균 ${won(Math.round(avg))}`;
+
+// ---- 전체 내역 표 ----
+document.getElementById("table").innerHTML =
+  `<thead><tr><th>날짜</th><th>사용처</th><th>카테고리</th><th class="n">금액</th></tr></thead><tbody>` +
+  ROWS.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td><span class="sw" style="background:${COLOR[r[2]]}"></span>${r[2]}</td><td class="n">${won(r[3])}</td></tr>`).join("") +
+  `</tbody><tfoot><tr><th colspan="3">총 지출</th><th class="n">${won(total)}</th></tr></tfoot>`;
+</script>
+</body>
+</html>
