@@ -17,6 +17,7 @@
     --bar-hover: #1b64be;
     --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
     --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+    --alert: #c62828;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) .viz-root {
@@ -26,6 +27,7 @@
       --bar: #338ced; --bar-hover: #6aabf1;
       --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
       --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+      --alert: #ff6b6b;
     }
   }
   * { box-sizing: border-box; }
@@ -80,6 +82,35 @@
   .tbl th, .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; font-variant-numeric: tabular-nums; }
   .tbl td.n, .tbl th.n { text-align: right; }
   footer { margin-top: 20px; font-size: 12px; color: var(--text-secondary); }
+  /* ---- 탐정 보고서 ---- */
+  .report { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; margin-bottom: 16px; }
+  .culprit { border: 2px solid var(--alert); position: relative; }
+  .stamp {
+    position: absolute; top: 16px; right: 16px; transform: rotate(8deg);
+    border: 2px solid var(--alert); color: var(--alert); border-radius: 6px;
+    padding: 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em;
+  }
+  .tag { font-size: 12px; font-weight: 700; color: var(--alert); letter-spacing: .04em; }
+  .culprit .who { font-size: 30px; font-weight: 800; margin: 6px 0 2px; letter-spacing: -0.02em; }
+  .culprit .how { font-size: 14px; color: var(--text-secondary); margin: 0 0 14px; }
+  .evidence { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+  .evidence li { padding: 6px 0; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .leakbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 10px 0 6px; gap: 2px; }
+  .leakbar span { display: block; }
+  .leaknote { font-size: 12px; color: var(--text-secondary); }
+  .ops { list-style: none; margin: 0; padding: 0; counter-reset: op; }
+  .ops li { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: start; padding: 11px 0; border-bottom: 1px solid var(--grid); }
+  .ops li::before {
+    counter-increment: op; content: counter(op);
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--text-primary); color: var(--surface-1); font-weight: 700; font-size: 13px;
+  }
+  .ops .t { font-weight: 700; font-size: 14.5px; }
+  .ops .d { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; line-height: 1.5; }
+  .ops .save { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .goal { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--grid); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13.5px; }
+  .goal b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .report { grid-template-columns: 1fr; } }
   @media (max-width: 760px) {
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .grid2 { grid-template-columns: 1fr; }
@@ -94,6 +125,24 @@
     <h1>🕵️ 가계부 대시보드 — 2026년 11월</h1>
     <p>budget.xlsx 「지출내역」 시트 기준 · 가상 데이터</p>
   </header>
+
+  <section class="report">
+    <div class="card culprit">
+      <span class="stamp">검거</span>
+      <div class="tag">🕵️ 이번 달 돈이 샌 범인</div>
+      <div class="who" id="culpritName"></div>
+      <p class="how" id="culpritHow"></p>
+      <ul class="evidence" id="evidence"></ul>
+      <div class="leakbar" id="leakbar"></div>
+      <div class="leaknote" id="leaknote"></div>
+    </div>
+    <div class="card">
+      <h2>📋 다음 달 작전 3가지</h2>
+      <p class="hint">계획 밖으로 샌 돈부터 막아요</p>
+      <ol class="ops" id="ops"></ol>
+      <div class="goal"><span>작전 성공 시 12월 예상 지출</span><b id="goal"></b></div>
+    </div>
+  </section>
 
   <section class="kpis" id="kpis"></section>
 
@@ -170,6 +219,50 @@ function showTip(html, e) {
   tip.style.left = x + "px"; tip.style.top = y + "px";
 }
 const hideTip = () => tip.style.display = "none";
+
+// ---- 탐정 보고서 ----
+// 평소 계산하던 돈(식비·교통·주유·AI 구독·독서실) 밖으로 샌 돈 = 배달, 카페, 쇼핑, 편의점 간식
+const isSnack = r => r[1].includes("편의점 간식");
+const LEAKS = [
+  { name: "배달", match: r => r[2] === "배달" },
+  { name: "쇼핑", match: r => r[2] === "쇼핑" },
+  { name: "카페", match: r => r[2] === "카페" },
+  { name: "편의점 간식", match: isSnack },
+].map(l => { const rs = ROWS.filter(l.match); return { ...l, rows: rs, sum: rs.reduce((s, r) => s + r[3], 0) }; });
+const leakTotal = LEAKS.reduce((s, l) => s + l.sum, 0);
+const culprit = LEAKS.slice().sort((a, b) => b.sum - a.sum)[0];
+const cAvg = Math.round(culprit.sum / culprit.rows.length);
+
+document.getElementById("culpritName").textContent = `${culprit.name} (${won(culprit.sum)})`;
+document.getElementById("culpritHow").textContent =
+  `한 달에 ${culprit.rows.length}번, 한 번에 평균 ${won(cAvg)}. 계획에 없던 돈 중 가장 커요.`;
+const accomplices = LEAKS.filter(l => l !== culprit);
+document.getElementById("evidence").innerHTML =
+  culprit.rows.map(r => `<li><span>증거 · 11월 ${day(r[0])}일 ${esc(r[1].replace("배달앱 - ", ""))}</span><span>${won(r[3])}</span></li>`).join("") +
+  accomplices.map(l => `<li><span>공범 · ${l.name} ${l.rows.length}번</span><span>${won(l.sum)}</span></li>`).join("");
+const LEAK_COLOR = { "배달": COLOR["배달"], "쇼핑": COLOR["쇼핑"], "카페": COLOR["카페"], "편의점 간식": COLOR["기타"] };
+document.getElementById("leakbar").innerHTML = LEAKS.map(l =>
+  `<span style="flex:${l.sum};background:${LEAK_COLOR[l.name]}" title="${l.name} ${won(l.sum)}"></span>`).join("");
+document.getElementById("leaknote").textContent =
+  `계획 밖으로 샌 돈 총 ${won(leakTotal)} (전체의 ${pct(leakTotal)}) · ` + LEAKS.map(l => `${l.name} ${man(l.sum)}`).join(" · ");
+
+// 작전: 목표 금액은 11월 실제 금액에서 계산
+const L = Object.fromEntries(LEAKS.map(l => [l.name, l]));
+const OPS = [
+  { t: "배달은 주말에만, 한 달 2번까지",
+    d: `11월 ${L["배달"].rows.length}번 → 12월 2번. 평일 저녁은 학식·도시락으로 대신해요.`,
+    save: Math.round(L["배달"].sum / L["배달"].rows.length * (L["배달"].rows.length - 2)) },
+  { t: "장바구니 48시간 룰",
+    d: `사고 싶은 건 장바구니에 넣고 이틀 뒤에도 필요하면 사기. 11월 쇼핑 ${won(L["쇼핑"].sum)} 중 절반을 목표로.`,
+    save: Math.round(L["쇼핑"].sum / 2 / 100) * 100 },
+  { t: "카페·편의점은 주 2번까지 + 텀블러",
+    d: `11월 카페 ${L["카페"].rows.length}번, 편의점 간식 ${L["편의점 간식"].rows.length}번. 독서실에 텀블러와 간식을 챙겨 가요.`,
+    save: Math.round((L["카페"].sum + L["편의점 간식"].sum) / 2 / 100) * 100 },
+];
+const saveTotal = OPS.reduce((s, o) => s + o.save, 0);
+document.getElementById("ops").innerHTML = OPS.map(o =>
+  `<li><div><div class="t">${o.t}</div><div class="d">${o.d}</div></div><span class="save">−${won(o.save)}</span></li>`).join("");
+document.getElementById("goal").textContent = `${won(total - saveTotal)} (−${won(saveTotal)})`;
 
 // ---- KPI ----
 document.getElementById("kpis").innerHTML = [
