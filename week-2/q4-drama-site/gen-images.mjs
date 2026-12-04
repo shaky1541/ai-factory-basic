@@ -28,9 +28,16 @@ const jobs = {
     prompt:
       STYLE +
       "Cinematic animated movie poster composition, office-worker version of an adventure film poster. " +
-      "Center: Chiikawa (small white hamster-like creature) wearing a tiny navy business suit and red tie, holding a cracked smartphone, looking up nervously. " +
-      "Left: Hachiware (white cat with a blue-gray split cap of fur on the head) wearing a business suit with a knit vest, holding a thick fortune-telling book. " +
-      "Right: Usagi (cream-yellow rabbit with long ears, wild excited face) wearing a white blouse and a black pencil skirt, fist raised. " +
+      "Draw the three characters faithfully on-model, exactly as they look in the original Chiikawa manga and anime: " +
+      "tiny, about two heads tall, very large round head and a small soft body, short stubby arms and legs, no fingers, " +
+      "thin dark-brown slightly wobbly outline, tiny black bead eyes with one white highlight, small soft pink oval blush with three short diagonal lines on each cheek. " +
+      "Center: Chiikawa — pure white, round mochi-like head with two small round ears on top like a little bear or hamster, small 'w'-shaped mouth, " +
+      "worried teary eyebrows, wearing a tiny navy business suit and red tie, holding a cracked smartphone in both paws, looking up nervously. " +
+      "Left: Hachiware — a white cat whose top of the head is blue-gray with a sharp upside-down V parting in the middle of the forehead (the gray 'hachiware' split pattern, white below), " +
+      "two pointed blue-gray cat ears, big cheerful open smile, wearing a gray knit vest over a white shirt with a suit jacket and tie, holding a thick fortune-telling book. " +
+      "Right: Usagi — pale cream-yellow rabbit with two long straight upright ears, round head, small dot eyes, wide open shouting mouth with a mischievous wild expression, " +
+      "wearing a white office shirt and a black pencil skirt, one stubby fist raised high. " +
+      "Keep the same proportions and simple flat soft colouring as the original characters; do not make them realistic, do not add noses, do not change their head shapes. " +
       "Behind them a huge glowing office tower at night with hundreds of lit windows, a treadmill, falling calendar pages showing 2026 and 2027, " +
       "and a giant shadowy silhouette of a scary senior coworker looming over the skyline. " +
       "Dark moody navy and black palette with warm golden window light and a red accent glow, dramatic rim light, film grain. " +
