@@ -13,6 +13,7 @@
 | [`index.html`](index.html) | 드라마 공식 홈페이지 (브라우저로 열기) |
 | [`images/poster.png`](images/poster.png) | 메인 포스터 — 밤의 회사 빌딩 앞, 정장 차림의 세 주인공과 「그 선배」의 그림자 |
 | [`images/chiikawa.png`](images/chiikawa.png), [`hachiware.png`](images/hachiware.png), [`usagi.png`](images/usagi.png) | 등장인물 카드 그림 (포스터 속 모습 그대로) |
+| `스크린샷 2026-12-04 110606.png` | 에이전트와의 대화 (원작 일기 전달, 홈페이지 요구사항 설명) |
 | `스크린샷 2026-12-04 133143.png`, `133212.png` | 에이전트와의 대화 (포스터 수정, 등장인물 수정) + 홈페이지 미리보기 화면 |
 | [`gen-images.mjs`](gen-images.mjs) | 이미지를 만든 스크립트 (fal.ai Nano Banana). API 키는 `.env`에만 있고 저장소에는 올리지 않았어요 |
 
