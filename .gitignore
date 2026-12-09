@@ -21,3 +21,6 @@ week2/quest/references/
 week2/quest2-2/references/
 # quest2-2 모델 비교·시안 이미지 (제출물 아님)
 week2/quest2-2/images/_drafts/
+
+# 의존성 설치 폴더
+node_modules/
