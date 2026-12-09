@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>삼재(三災), 그리고 돌아오는 그 선배 | 오리지널 시리즈</title>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --panel: #17171b;
+    --line: #26262c;
+    --text: #f2f2f2;
+    --muted: #a0a0a8;
+    --red: #e50914;
+    --amber: #f2b45c;
+    --teal: #6fb7c4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.65; -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- 상단 바 ---------- */
+  .nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 10;
+    display: flex; align-items: center; gap: 28px; padding: 18px 4vw;
+    background: linear-gradient(to bottom, rgba(0,0,0,.85), transparent);
+    transition: background .3s;
+  }
+  .nav.solid { background: rgba(10,10,12,.96); }
+  .brand { font-weight: 900; font-size: 22px; color: var(--red); letter-spacing: 1px; }
+  .brand small { color: var(--text); font-weight: 600; font-size: 12px; margin-left: 6px; letter-spacing: 2px; }
+  .nav ul { display: flex; gap: 20px; list-style: none; font-size: 14px; color: #ddd; }
+  .nav ul a:hover { color: #fff; }
+
+  /* ---------- 메인 히어로 ---------- */
+  .hero {
+    position: relative; min-height: 94vh;
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    align-items: center; gap: 4vw; padding: 110px 4vw 60px; overflow: hidden;
+  }
+  .hero-bg { position: absolute; inset: 0; z-index: -1; background: #0a0a0c; }
+  .hero-bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(26px) brightness(.32) saturate(1.1); transform: scale(1.15); }
+  .hero-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,12,.9) 10%, transparent 70%), linear-gradient(to top, var(--bg), transparent 30%); }
+  .tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 3px; color: var(--muted); font-weight: 700; }
+  .tag b { color: var(--red); font-size: 20px; letter-spacing: 0; }
+  .title { font-size: clamp(40px, 6.4vw, 92px); font-weight: 900; line-height: 1.05; letter-spacing: -2.5px; margin: 14px 0 6px; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+  .title .hanja { color: var(--amber); }
+  .title .sub { display: block; font-size: .5em; letter-spacing: -1px; color: #dcdcdc; margin-top: 8px; }
+  .title-en { font-size: 13px; letter-spacing: 7px; color: var(--teal); font-weight: 700; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0; font-size: 14px; color: #cfcfcf; }
+  .meta .match { color: #46d369; font-weight: 800; }
+  .meta .badge { border: 1px solid #777; padding: 0 6px; font-size: 12px; border-radius: 3px; }
+  .logline { font-size: clamp(18px, 2vw, 24px); font-weight: 700; max-width: 640px; }
+  .logline em { font-style: normal; color: var(--amber); }
+  .btns { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 26px; border-radius: 6px; font-weight: 800; font-size: 16px; }
+  .btn.play { background: #fff; color: #000; }
+  .btn.play:hover { background: #ddd; }
+  .btn.info { background: rgba(109,109,110,.7); color: #fff; }
+  .btn.info:hover { background: rgba(109,109,110,.5); }
+
+  .poster {
+    justify-self: center; width: min(100%, 440px); aspect-ratio: 2 / 3;
+    border-radius: 10px; overflow: hidden; position: relative;
+    box-shadow: 0 30px 80px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.06);
+    background: linear-gradient(160deg, #18202b, #0b0b0f 60%, #2a0b0e);
+  }
+  .poster img { width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 1; }
+  .poster figcaption { position: absolute; z-index: 2; inset: auto 0 0 0; padding: 80px 20px 22px; text-align: center; background: linear-gradient(to top, rgba(0,0,0,.95), transparent); }
+  .poster figcaption strong { display: block; font-size: 25px; font-weight: 900; letter-spacing: -1px; line-height: 1.3; }
+  .poster figcaption span { font-size: 12px; letter-spacing: 4px; color: var(--amber); }
+
+  /* ---------- 공통 섹션 ---------- */
+  section.block { padding: 64px 4vw; border-top: 1px solid var(--line); }
+  .h2 { font-size: 24px; font-weight: 800; margin-bottom: 22px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .h2 small { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+  /* 기획 의도 */
+  .intent { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: start; }
+  .intent .lead { font-size: clamp(22px, 2.6vw, 32px); font-weight: 800; line-height: 1.4; letter-spacing: -.5px; }
+  .intent .lead mark { background: none; color: var(--amber); }
+  .intent p { color: #cfcfcf; margin-bottom: 14px; }
+  .facts { display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+  .facts b { color: var(--text); font-weight: 600; margin-right: 8px; }
+
+  /* 등장인물 */
+  .cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card { background: var(--panel); border-radius: 8px; overflow: hidden; transition: transform .25s, box-shadow .25s; position: relative; }
+  .card:hover { transform: scale(1.04); box-shadow: 0 20px 50px rgba(0,0,0,.6); z-index: 2; }
+  .card .pic { aspect-ratio: 1; background: radial-gradient(circle at 50% 40%, #2a2a31, #131316); }
+  .card .pic img { width: 100%; height: 100%; object-fit: cover; }
+  .card .body { padding: 18px 20px 22px; }
+  .role { font-size: 12px; font-weight: 800; letter-spacing: 2px; color: var(--red); }
+  .card h3 { font-size: 21px; margin: 4px 0 2px; }
+  .card .job { font-size: 13px; color: var(--amber); margin-bottom: 10px; }
+  .card p { font-size: 14px; color: #c9c9cf; }
+  .card .line { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--red); font-size: 14px; font-weight: 700; }
+
+  /* 명대사 */
+  .quote { text-align: center; padding: 90px 4vw 70px; background: radial-gradient(ellipse at center, #1c1f26, #0a0a0c 70%); border-top: 1px solid var(--line); }
+  .quote .scene { font-size: 13px; letter-spacing: 3px; color: var(--teal); font-weight: 700; }
+  .quote blockquote { font-size: clamp(30px, 5vw, 64px); font-weight: 900; letter-spacing: -2px; margin: 14px 0; }
+  .quote blockquote span { color: var(--amber); }
+  .quote cite { font-style: normal; color: var(--muted); font-size: 15px; }
+  .lines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 980px; margin: 44px auto 0; text-align: left; }
+  .lines div { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+  .lines b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .lines small { color: var(--muted); }
+
+  /* 회차 */
+  .ep-featured { display: grid; grid-template-columns: 70px 1fr; gap: 20px; background: var(--panel); border-radius: 8px; padding: 26px; margin-bottom: 14px; border: 1px solid #3a2a2c; }
+  .ep-no { font-size: 44px; font-weight: 900; color: #555; line-height: 1; }
+  .ep-featured .ep-no { color: var(--red); }
+  .ep-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ep-head h3 { font-size: 19px; }
+  .ep-head span { color: var(--muted); font-size: 14px; }
+  .ep-featured p { color: #d0d0d6; margin-bottom: 10px; }
+  .scenes { list-style: none; display: grid; gap: 2px; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .scenes li { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 8px 0; font-size: 14px; color: #c3c3ca; }
+  .scenes li b { color: var(--amber); font-weight: 700; }
+  .ep { display: grid; grid-template-columns: 70px 1fr; gap: 20px; padding: 20px 26px; border-bottom: 1px solid var(--line); }
+  .ep p { color: var(--muted); font-size: 14px; }
+  .soon { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 1px; background: var(--red); color: #fff; padding: 1px 6px; border-radius: 3px; margin-left: 8px; vertical-align: middle; }
+
+  /* 예고편 */
+  .trailer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .trailer div { background: #000; border: 1px solid var(--line); border-radius: 6px; padding: 30px 18px; text-align: center; font-weight: 800; font-size: 17px; min-height: 140px; display: grid; place-items: center; }
+  .trailer div small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+  .trailer div:nth-child(2) { color: var(--teal); }
+  .trailer div:nth-child(3) { color: var(--amber); }
+  .trailer div:last-child { color: var(--red); font-size: 20px; }
+
+  /* OST */
+  .ost { list-style: none; display: grid; gap: 2px; counter-reset: t; }
+  .ost li { counter-increment: t; display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 14px 18px; border-radius: 6px; }
+  .ost li:hover { background: var(--panel); }
+  .ost li::before { content: counter(t); color: var(--muted); font-weight: 800; font-size: 18px; }
+  .ost b { display: block; }
+  .ost small { color: var(--muted); }
+  .ost .scene { font-size: 13px; color: var(--amber); text-align: right; }
+
+  footer { padding: 40px 4vw 60px; border-top: 1px solid var(--line); color: #77777f; font-size: 13px; }
+  footer p + p { margin-top: 6px; }
+
+  /* ---------- 태블릿·휴대폰 ---------- */
+  @media (max-width: 1100px) { .cast { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 860px) {
+    .nav ul { display: none; }
+    .hero { grid-template-columns: 1fr; padding-top: 90px; }
+    .poster { order: -1; width: min(78%, 340px); }
+    .intent { grid-template-columns: 1fr; }
+    .cast { grid-template-columns: 1fr; }
+    .card { display: grid; grid-template-columns: 130px 1fr; }
+    .card .pic { aspect-ratio: auto; min-height: 100%; }
+    .card:hover { transform: none; }
+    .lines { grid-template-columns: 1fr; }
+    .trailer { grid-template-columns: 1fr 1fr; }
+    .ep, .ep-featured { grid-template-columns: 44px 1fr; gap: 12px; padding: 18px 14px; }
+    .ep-no { font-size: 30px; }
+    .scenes li { grid-template-columns: 1fr; gap: 0; }
+    .ost li { grid-template-columns: 28px 1fr; }
+    .ost .scene { grid-column: 2; text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top">SAMJAE<small>ORIGINAL</small></a>
+  <ul>
+    <li><a href="#intent">기획 의도</a></li>
+    <li><a href="#cast">등장인물</a></li>
+    <li><a href="#episodes">회차 정보</a></li>
+    <li><a href="#trailer">예고편</a></li>
+    <li><a href="#ost">OST</a></li>
+  </ul>
+</header>
+
+<main id="top">
+  <!-- 메인 -->
+  <section class="hero">
+    <div class="hero-bg"><img src="images/poster.png" alt="" onerror="this.remove()"></div>
+
+    <div>
+      <div class="tag"><b>S</b> 오리지널 시리즈</div>
+      <h1 class="title">삼재<span class="hanja">(三災)</span>,<span class="sub">그리고 돌아오는 그 선배</span></h1>
+      <div class="title-en">THREE CALAMITIES · THE SENIOR RETURNS</div>
+      <div class="meta">
+        <span class="match">98% 일치</span>
+        <span>2026</span>
+        <span class="badge">직장인가</span>
+        <span>시즌 1 · 1화 공개</span>
+        <span class="badge">HD</span>
+        <span>오피스 · 힐링 · 미스터리</span>
+      </div>
+      <p class="logline">풀리지 않던 수수께끼 같은 함정들,<br><em>사실은 이것 때문이었다고?</em></p>
+      <div class="btns">
+        <a class="btn play" href="#episodes">▶ 1화 보기</a>
+        <a class="btn info" href="#intent">ⓘ 상세 정보</a>
+      </div>
+    </div>
+
+    <figure class="poster">
+      <img src="images/poster.png" alt="겨울밤 스탠드 불빛 아래 노트북 앞에 앉은 주인공의 뒷모습, 창밖에 비친 그 선배의 실루엣" onerror="this.remove()">
+      <figcaption><strong>삼재(三災),<br>그리고 돌아오는 그 선배</strong><span>2027. 3월까지 D-DAY</span></figcaption>
+    </figure>
+  </section>
+
+  <!-- 기획 의도 -->
+  <section class="block" id="intent">
+    <h2 class="h2">기획 의도</h2>
+    <div class="intent">
+      <div>
+        <p class="lead">낡고 지친 직장인들에게 날리는<br><mark>따뜻한 위로</mark></p>
+      </div>
+      <div>
+        <p>2026년 11월 25일 밤, 한 해를 돌아보는 회고를 쓰려던 주인공은 한 줄도 쓰지 못합니다. 러닝머신에서 굴러떨어진 날, 퇴근길에 깨진 핸드폰, 겨우 떠난 줄 알았던 그 선배. 검색창에 「91년생 양띠 삼재」를 치는 순간, 모든 게 설명되기 시작합니다.</p>
+        <p>하지만 이 드라마는 “운이 나빴다”로 끝나지 않아요. 삼재가 내년까지라면, 나도 내년까지 버텨낼 이유를 하나 정하면 됩니다. 넘어져도 바닥을 짚고 다시 일어나는 사람, 오늘도 출근한 당신의 이야기입니다.</p>
+        <div class="facts">
+          <div><b>장르</b>오피스 힐링 미스터리</div>
+          <div><b>원작</b>2026년 11월 25일의 일기</div>
+          <div><b>편성</b>매주 출근길 08:30 공개</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 등장인물 -->
+  <section class="block" id="cast">
+    <h2 class="h2">등장인물 <small>마우스를 올려 보세요</small></h2>
+    <div class="cast">
+      <article class="card">
+        <div class="pic"><img src="images/hero.png" alt="스탠드 불빛 아래 노트북 앞에서 주먹을 쥔 주인공의 뒷모습" onerror="this.remove()"></div>
+        <div class="body">
+          <div class="role">주인공</div>
+          <h3>나</h3>
+          <div class="job">91년생 양띠 · 직장인 겸 대학원생</div>
+          <p>올해가 삼재, 그것도 내년까지라는 걸 알게 된 사람. 넘어지고 깨지고 놀라도, 결국 바닥을 짚고 일어난다. 목표는 내년 3월 논문 완성.</p>
+          <div class="line">“그래도.”</div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="pic"><img src="images/senior.png" alt="어두운 사무실 문간에 역광으로 선, 얼굴이 보이지 않는 그 선배" onerror="this.remove()"></div>
+        <div class="body">
+          <div class="role">미스터리</div>
+          <h3>그 선배</h3>
+          <div class="job">퇴사 후 복귀 예정 · 얼굴 비공개</div>
+          <p>주인공이 가장 무서워했던 사람. 갑자기 그만두더니, 내년에 다시 돌아온다는 소문이 돈다. 하필이면 삼재가 끝나지 않은 그해에.</p>
+          <div class="line">(사무실 문이 열리는 실루엣)</div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="pic"><img src="images/coworker.png" alt="파티션 너머로 몸을 기울여 소식을 전하는 사무실 동료" onerror="this.remove()"></div>
+        <div class="body">
+          <div class="role">조연</div>
+          <h3>소식통 동료</h3>
+          <div class="job">옆 파티션 · 회사 소문 1번 창구</div>
+          <p>평화로운 오후를 한마디로 깨뜨리는 사람. 악의는 없다. 그저 모든 소식을 가장 먼저, 가장 크게 알고 있을 뿐.</p>
+          <div class="line">“그거 들었어?”</div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="pic"><img src="images/samjae.png" alt="어둠 속 책상 위에 펼쳐진 운세 책, 깨진 핸드폰, 찢어진 달력 조각과 붉은 실" onerror="this.remove()"></div>
+        <div class="body">
+          <div class="role">보이지 않는 악역</div>
+          <h3>삼재(三災)</h3>
+          <div class="job">2026 – 2027 · 형체 없음</div>
+          <p>9년마다 찾아와 3년을 머문다는 세 가지 재앙. 러닝머신, 액정, 그 선배까지. 이 모든 함정의 배후로 지목된다.</p>
+          <div class="line">“…내년까지.”</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 명대사 -->
+  <section class="quote">
+    <div class="scene">S#2 · 같은 방 / 밤</div>
+    <blockquote>“잠깐. <span>내년까지…도?</span>”</blockquote>
+    <cite>— 주인공, 1화 「삼재라서 그래」 중에서</cite>
+    <div class="lines">
+      <div><b>“…괜찮아. 일어나면 돼.”</b><small>S#3 헬스장 · 러닝머신에서 넘어진 뒤</small></div>
+      <div><b>“그거 들었어? 그 선배, 내년에 다시 돌아온대.”</b><small>S#6 사무실 · 소식통 동료</small></div>
+      <div><b>“나는 내년 3월에, 논문을 꼭 완성해낼 거다!”</b><small>S#7 주인공의 방 · 엔딩</small></div>
+    </div>
+  </section>
+
+  <!-- 회차 정보 -->
+  <section class="block" id="episodes">
+    <h2 class="h2">회차 정보 <small>시즌 1</small></h2>
+
+    <article class="ep-featured">
+      <div class="ep-no">1</div>
+      <div>
+        <div class="ep-head"><h3>삼재라서 그래</h3><span>52분 · 지금 공개</span></div>
+        <p>2026년 11월 25일 밤. 한 해를 돌아보려던 주인공은 노트북 앞에서 한 줄도 쓰지 못한다. 문득 검색창에 「91년생 양띠 삼재」를 쳐 보는데, 올해가 삼재, 그것도 내년까지란다.</p>
+        <p>그제야 떠오르는 올해의 장면들. 러닝머신에서 굴러떨어진 날, 퇴근길에 깨진 핸드폰, 그리고 그만둔 줄 알았던 그 선배가 내년에 돌아온다는 소식. 창밖에 비가 내리기 시작한 밤, 주인공은 주먹을 쥐고 회고 문서에 한 줄을 새긴다. 「내년 3월, 논문 완성」.</p>
+        <ol class="scenes">
+          <li><b>S#1</b>주인공의 방 / 밤 — 「2026년 회고」 문서 앞, 멈춰 버린 손가락</li>
+          <li><b>S#2</b>같은 방 / 밤 — 「91년생 양띠 삼재」 검색, 효과음 둥!</li>
+          <li><b>S#3</b>헬스장 / 낮 — 러닝머신 위 초슬로우모션, 그리고 쿵</li>
+          <li><b>S#4</b>길거리 / 저녁 — 공중에서 회전하는 핸드폰, 쩌적</li>
+          <li><b>S#5</b>사무실 / 낮 — 비어 있는 그 선배의 책상, 쏟아지는 햇살</li>
+          <li><b>S#6</b>사무실 / 낮 — “내년에 다시 돌아온대.” 손에서 떨어지는 펜</li>
+          <li><b>S#7</b>주인공의 방 / 밤 — 꺼지지 않는 스탠드 불빛과 3월의 약속</li>
+        </ol>
+      </div>
+    </article>
+
+    <div class="ep">
+      <div class="ep-no">2</div>
+      <div><div class="ep-head"><h3>3월까지 D-day <span class="soon">공개 예정</span></h3><span>다음 주 08:30</span></div>
+      <p>달력이 넘어가 2027년. 사무실 문이 열리고, 마침내 그 선배가 돌아온다. 밤늦게 논문 파일을 붙잡은 주인공의 3월의 약속은 지켜질 수 있을까?</p></div>
+    </div>
+  </section>
+
+  <!-- 예고편 -->
+  <section class="block" id="trailer">
+    <h2 class="h2">2화 예고편 <small>30초 버전</small></h2>
+    <div class="trailer">
+      <div><span><small>내레이션</small>끝나지 않는 삼재.</span></div>
+      <div><span><small>내레이션</small>그리고 마침내 돌아오는…<br>그 선배.</span></div>
+      <div><span><small>주인공</small>“올 테면 와 봐.”</span></div>
+      <div><span><small>자막</small>3월의 약속은<br>지켜질 수 있을까?</span></div>
+    </div>
+  </section>
+
+  <!-- OST -->
+  <section class="block" id="ost">
+    <h2 class="h2">OST <small>대본 속 BGM으로 만든 트랙 리스트</small></h2>
+    <ol class="ost">
+      <li><div><b>커서가 깜빡이는 밤</b><small>메인 테마 · 잔잔한 피아노</small></div><span class="scene">S#1 회고를 쓰는 밤</span></li>
+      <li><div><b>컨디션 최고야</b><small>삽입곡 · 경쾌한 운동 음악 (뚝 끊김 주의)</small></div><span class="scene">S#3 러닝머신</span></li>
+      <li><div><b>쩌적</b><small>긴장 테마 · 불안하게 높아지는 바이올린</small></div><span class="scene">S#4 핸드폰 낙하</span></li>
+      <li><div><b>빈 책상</b><small>그 선배 테마 · 낮은 첼로 → 밝은 현악</small></div><span class="scene">S#5 – S#6 사무실</span></li>
+      <li><div><b>3월의 약속</b><small>엔딩곡 · 피아노 한 음에서 쌓여 올라가는 현악</small></div><span class="scene">S#7 엔딩 크레딧</span></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>「삼재(三災), 그리고 돌아오는 그 선배」는 2026년 11월 25일 일기를 K-드라마 대본으로 바꿔 만든 수강생 개인 작품이에요.</p>
+  <p>등장인물은 모두 가상의 인물이고, 사진은 AI로 생성했어요(fal.ai Nano Banana). 이 페이지는 어떤 방송사·스트리밍 서비스와도 관련이 없어요.</p>
+</footer>
+
+<script>
+  const nav = document.getElementById("nav");
+  addEventListener("scroll", () => nav.classList.toggle("solid", scrollY > 40));
+</script>
+</body>
+</html>
