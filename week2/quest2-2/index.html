@@ -89,7 +89,7 @@
   .intent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 44px; align-items: center; }
   .intent .lead { font-size: clamp(24px, 2.8vw, 36px); font-weight: 800; line-height: 1.4; letter-spacing: -.5px; }
   .intent .lead mark { background: none; color: var(--amber); }
-  .intent .lead-wrap p { color: var(--muted); margin-top: 14px; font-size: 14px; }
+  .intent .lead-wrap p:not(.lead) { color: var(--muted); margin-top: 14px; font-size: 14px; }
   .intent .copy p { color: #d0d0d6; margin-bottom: 14px; }
   .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--muted); margin-top: 6px; }
   .facts b { color: var(--text); font-weight: 600; margin-right: 6px; }
