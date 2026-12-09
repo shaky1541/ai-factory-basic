@@ -1,13 +1,13 @@
 // fal.ai(Nano Banana)로 포스터·캐릭터 이미지를 만들어 images/ 폴더에 저장해요.
 // 사용법: 저장소 맨 위 .env 파일에 FAL_KEY=키값 을 넣고
-//   node week2/q4-drama-site/gen-images.mjs            (전부 생성)
-//   node week2/q4-drama-site/gen-images.mjs poster     (하나만 다시 생성)
+//   node week2/quest/q4-drama-site/gen-images.mjs            (전부 생성)
+//   node week2/quest/q4-drama-site/gen-images.mjs poster     (하나만 다시 생성)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const envPath = join(here, "..", "..", ".env");
+const envPath = join(here, "..", "..", "..", ".env");
 let key = process.env.FAL_KEY;
 if (!key && existsSync(envPath)) {
   const m = readFileSync(envPath, "utf8").match(/^FAL_KEY\s*=\s*"?([^"\r\n]+)"?/m);
