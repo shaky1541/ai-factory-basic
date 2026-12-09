@@ -11,9 +11,12 @@
 | 파일 | 내용 |
 |---|---|
 | [`index.html`](index.html) | 드라마 공식 홈페이지 (브라우저로 열기) |
-| [`images/poster.png`](images/poster.png) | 메인 포스터 — 겨울밤 스탠드 불빛 아래 노트북 앞의 주인공, 비 내리는 창에 비친 러닝머신과 그 선배의 실루엣 |
-| [`images/hero.png`](images/hero.png), [`senior.png`](images/senior.png), [`coworker.png`](images/coworker.png), [`samjae.png`](images/samjae.png) | 등장인물 카드 사진 (포스터를 참고 이미지로 넘겨 같은 색감으로 생성) |
-| [`gen-images.mjs`](gen-images.mjs) | 이미지를 만든 스크립트 (fal.ai Nano Banana). API 키는 `.env`에만 있고 저장소에는 올리지 않았어요 |
+| [`images/poster.png`](images/poster.png) | 메인 포스터 — 칸막이 너머로 엿보는 소식통 동료, 문가에 선 그 선배의 실루엣, 논문 뭉치 앞에 앉은 주인공의 뒷모습 |
+| [`images/hero.png`](images/hero.png), [`senior.png`](images/senior.png), [`coworker.png`](images/coworker.png), [`samjae.png`](images/samjae.png) | 등장인물 카드 사진 (포스터와 같은 사무실 세트·같은 톤) |
+| `images/still-*.png` (6장) | 막장드라마 스틸 컷 — 회의실 물벼락, 재벌가 식탁의 출생의 비밀, 결혼식장 「이 결혼 반대합니다!」, 카페의 돈봉투, 빗속의 무릎 꿇기, 그 선배의 귀환 |
+| [`tone.mjs`](tone.mjs) | 모든 이미지가 같이 쓰는 **톤 설정**과 fal.ai 호출 함수 (모델: Nano Banana) |
+| [`gen-poster.mjs`](gen-poster.mjs), [`gen-cast.mjs`](gen-cast.mjs), [`gen-still.mjs`](gen-still.mjs) | 포스터 / 등장인물 / 스틸을 만든 스크립트. API 키는 `.env`에만 있고 저장소에는 올리지 않았어요 |
+| [`gen-images.mjs`](gen-images.mjs) | 첫 버전(시네마틱 톤) 이미지를 만들었던 스크립트 — 기록용 |
 
 ## 홈페이지 구성
 
@@ -38,7 +41,10 @@
 2. **포스터 먼저** — 대본의 장면(겨울밤, 스탠드, 깨진 핸드폰, 3월 동그라미, 러닝머신, 그 선배의 실루엣)을 한 장에 담아 생성
 3. **등장인물은 포스터 기준으로** — q4에서 배운 대로, 포스터를 참고 이미지로 넘겨 인물·색감이 포스터와 이어지게 생성
 4. **넷플릭스 스타일 홈페이지** — 어두운 화면, 빨간 포인트, 휴대폰 화면 대응
-5. **Commit & Push**
+5. **톤 정하기** — 실제 방송 드라마 스틸을 참고 사진으로 모아(저작권 때문에 저장소에는 올리지 않음) 막장드라마 스틸을 뽑아 봄.
+   Seedream 4 · Nano Banana · FLUX Pro Ultra 세 모델을 비교해서 **Nano Banana 톤**(부드럽고 고른 사무실 조명, 살짝 빠진 채도, 자연스러운 얼굴)으로 결정 → `tone.mjs`에 고정
+6. **같은 톤으로 다시** — 스틸 6장, 메인 포스터, 등장인물 카드 4장을 전부 이 톤으로 다시 생성 (포스터와 등장인물은 서브에이전트 두 개가 **병렬로** 작업)
+7. **Commit & Push**
 
 ## ✨ 나만의 포인트
 
