@@ -98,11 +98,15 @@
       if (!Array.isArray(hist) || hist.length < 2) throw new Error('히스토리 데이터가 비어 있습니다');
       const live = parsePrice(priceRaw);
       // 과거 일별 평균가(USD)는 현재 환율로 원화 환산 (gold-api 히스토리는 USD만 제공)
-      const rows = hist.map((h) => {
-        const [y, m, d] = h.day.split('-').map(Number);
-        const usdOz = h.avg_price;
-        return { date: new Date(y, m - 1, d), usdOz, fx: live.fx, krwG: (usdOz * live.fx) / GRAM_PER_OZ };
-      });
+      // 응답 예: { day: "2026-12-08 00:00:00", avg_price: "3774.41" } (가격이 문자열로 옴)
+      const rows = hist
+        .map((h) => {
+          const [y, m, d] = String(h.day).slice(0, 10).split('-').map(Number);
+          const usdOz = Number(h.avg_price);
+          return { date: new Date(y, m - 1, d), usdOz, fx: live.fx, krwG: (usdOz * live.fx) / GRAM_PER_OZ };
+        })
+        .filter((r) => !isNaN(r.date.getTime()) && Number.isFinite(r.usdOz) && r.usdOz > 0);
+      if (rows.length < 2) throw new Error('히스토리 형식을 해석할 수 없습니다');
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const todayRow = { date: today, usdOz: live.usdOz, fx: live.fx, krwG: live.krwG };
       if (rows[rows.length - 1].date.getTime() === today.getTime()) rows[rows.length - 1] = todayRow;
