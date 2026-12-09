@@ -73,6 +73,43 @@
       return rows;
     }
 
+    // ========================================
+    // 📡 API (server.mjs 프록시 → gold-api.com)
+    // ========================================
+    // 키는 서버(.env)에만 있다. 서버 없이 열면 자동으로 데모 데이터를 쓴다.
+    const API_BASE_URL = '/api';
+    const LIVE_POLL_MS = 30 * 1000; // gold-api 실시간가는 30초마다 갱신
+
+    async function getJson(endpoint) {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      return body;
+    }
+
+    // /api/price 응답 → { usdOz, fx, krwG, updatedAt }
+    function parsePrice(p) {
+      const fx = p.exchangeRate;
+      return { usdOz: p.price / fx, fx, krwG: p.price / GRAM_PER_OZ, updatedAt: new Date(p.updatedAt) };
+    }
+
+    async function loadLiveData() {
+      const [hist, priceRaw] = await Promise.all([getJson('/history?days=365'), getJson('/price')]);
+      if (!Array.isArray(hist) || hist.length < 2) throw new Error('히스토리 데이터가 비어 있습니다');
+      const live = parsePrice(priceRaw);
+      // 과거 일별 평균가(USD)는 현재 환율로 원화 환산 (gold-api 히스토리는 USD만 제공)
+      const rows = hist.map((h) => {
+        const [y, m, d] = h.day.split('-').map(Number);
+        const usdOz = h.avg_price;
+        return { date: new Date(y, m - 1, d), usdOz, fx: live.fx, krwG: (usdOz * live.fx) / GRAM_PER_OZ };
+      });
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const todayRow = { date: today, usdOz: live.usdOz, fx: live.fx, krwG: live.krwG };
+      if (rows[rows.length - 1].date.getTime() === today.getTime()) rows[rows.length - 1] = todayRow;
+      else rows.push(todayRow);
+      return { rows, updatedAt: live.updatedAt };
+    }
+
     const fmtKRW = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
     const fmtUSD = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtPct = (n) => (n > 0 ? '+' : '') + n.toFixed(2) + '%';
@@ -185,7 +222,7 @@
     // ========================================
     // 🧩 Common/Layout Components
     // ========================================
-    function Header({ live, onToggleLive, lastUpdate, onInfo }) {
+    function Header({ live, onToggleLive, lastUpdate, onInfo, source }) {
       return (
         <header className="border-b border-stone-800 bg-stone-950/80 backdrop-blur sticky top-0 z-40">
           <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -195,7 +232,9 @@
                 <h1 className="text-lg font-bold text-amber-300 leading-tight">골드 시세 측정기</h1>
                 <p className="text-xs text-stone-500">최근 업데이트 {lastUpdate ? fmtTime(lastUpdate) : '-'}</p>
               </div>
-              <Badge tone="red">DEMO 데이터</Badge>
+              {source === 'live'
+                ? <Badge tone="gold">LIVE · gold-api</Badge>
+                : <Badge tone="red">DEMO 데이터</Badge>}
             </div>
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={onToggleLive} aria-pressed={live}>
@@ -209,11 +248,24 @@
       );
     }
 
-    function Footer() {
+    function Footer({ source }) {
       return (
         <footer className="max-w-6xl mx-auto px-4 py-8 text-center text-xs text-stone-600">
-          본 화면의 모든 시세는 무작위로 생성된 데모 데이터이며 실제 금 시세·투자 판단과 무관합니다.
+          {source === 'live'
+            ? '시세 제공: gold-api.com (국제 현물가 기준). 국내 기준가는 환산값이며 실제 매매가와 다를 수 있습니다.'
+            : '본 화면의 모든 시세는 무작위로 생성된 데모 데이터이며 실제 금 시세·투자 판단과 무관합니다.'}
         </footer>
+      );
+    }
+
+    function DemoNotice({ reason }) {
+      if (!reason) return null;
+      return (
+        <div role="alert" className="max-w-6xl mx-auto px-4 pt-4">
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-200">
+            실시간 시세를 불러오지 못해 데모 데이터를 표시합니다. ({reason}) — <code>node week3/gold-price/server.mjs</code> 로 실행했는지 확인하세요.
+          </p>
+        </div>
       );
     }
 
@@ -355,7 +407,6 @@
                 <th scope="col" className="text-right py-2 font-medium">국내 ({UNITS[unit].label})</th>
                 <th scope="col" className="text-right py-2 font-medium">등락률</th>
                 <th scope="col" className="text-right py-2 font-medium hidden sm:table-cell">국제 ($/oz)</th>
-                <th scope="col" className="text-right py-2 font-medium hidden sm:table-cell">환율</th>
               </tr>
             </thead>
             <tbody>
@@ -368,7 +419,6 @@
                     <td className="py-2 text-right tabular-nums">{fmtKRW(r.krwG * grams)}</td>
                     <td className={`py-2 text-right tabular-nums ${trendColor(pct)}`}>{fmtPct(pct)}</td>
                     <td className="py-2 text-right tabular-nums hidden sm:table-cell">{fmtUSD(r.usdOz)}</td>
-                    <td className="py-2 text-right tabular-nums hidden sm:table-cell">{r.fx.toFixed(1)}</td>
                   </tr>
                 );
               })}
@@ -378,7 +428,7 @@
       );
     }
 
-    function Dashboard({ history, unit, setUnit, flash }) {
+    function Dashboard({ history, unit, setUnit, flash, source }) {
       const [period, setPeriod] = useState('1M');
       const days = PERIODS.find((p) => p.key === period).days;
       const rows = useMemo(() => history.slice(-days), [history, days]);
@@ -404,7 +454,8 @@
               <StatTile label="국제 금값 (USD/oz)" value={fmtUSD(today.usdOz)}
                 sub={`${trendArrow(usdDiff)} ${fmtUSD(Math.abs(usdDiff))}`} subColor={trendColor(usdDiff)} />
               <StatTile label="원/달러 환율" value={today.fx.toFixed(2) + '원'}
-                sub={`${trendArrow(fxDiff)} ${Math.abs(fxDiff).toFixed(2)}원`} subColor={trendColor(fxDiff)} />
+                sub={source === 'live' ? 'gold-api 실시간 환율' : `${trendArrow(fxDiff)} ${Math.abs(fxDiff).toFixed(2)}원`}
+                subColor={source === 'live' ? 'text-stone-500' : trendColor(fxDiff)} />
             </div>
           </div>
 
@@ -445,19 +496,48 @@
       const [lastUpdate, setLastUpdate] = useState(null);
       const [flash, setFlash] = useState('');
       const [infoOpen, setInfoOpen] = useState(false);
+      const [source, setSource] = useState(null);       // 'live' | 'demo'
+      const [demoReason, setDemoReason] = useState('');
       const tickRand = useRef(mulberry32(Date.now() % 100000));
 
-      // 초기 로딩 (데모 데이터 생성, 로딩 상태 시연)
+      // 초기 로딩: 실시간 데이터 시도 → 실패 시 데모 데이터
       useEffect(() => {
-        const t = setTimeout(() => { setHistory(generateHistory(365)); setLastUpdate(new Date()); }, 600);
-        return () => clearTimeout(t);
+        let cancelled = false;
+        loadLiveData()
+          .then(({ rows, updatedAt }) => {
+            if (cancelled) return;
+            setHistory(rows); setSource('live'); setLastUpdate(updatedAt);
+          })
+          .catch((err) => {
+            if (cancelled) return;
+            setHistory(generateHistory(365)); setSource('demo'); setDemoReason(err.message); setLastUpdate(new Date());
+          });
+        return () => { cancelled = true; };
       }, []);
 
-      // 실시간 틱: 3초마다 오늘 시세를 소폭 변동
-      const tick = useCallback(() => {
+      // 오늘 시세(마지막 행)를 새 값으로 교체하고 등락 플래시
+      const applyToday = useCallback((next) => {
         setHistory((h) => {
           if (!h) return h;
-          const r = tickRand.current;
+          const last = h[h.length - 1];
+          if (next.krwG !== last.krwG) setFlash(next.krwG > last.krwG ? 'flash-up' : 'flash-down');
+          return [...h.slice(0, -1), { ...last, ...next }];
+        });
+      }, []);
+
+      // 실시간 틱 – live: 30초마다 /api/price, demo: 3초마다 무작위 변동
+      const tick = useCallback(async () => {
+        if (source === 'live') {
+          try {
+            const p = parsePrice(await getJson('/price'));
+            applyToday({ usdOz: p.usdOz, fx: p.fx, krwG: p.krwG });
+            setLastUpdate(p.updatedAt);
+          } catch { /* 일시적 실패는 다음 틱에 재시도 */ }
+          return;
+        }
+        const r = tickRand.current;
+        setHistory((h) => {
+          if (!h) return h;
           const last = h[h.length - 1];
           const usdOz = last.usdOz * (1 + (r() - 0.5) * 0.002);
           const fx = last.fx * (1 + (r() - 0.5) * 0.0006);
@@ -466,13 +546,13 @@
           return [...h.slice(0, -1), { ...last, usdOz, fx, krwG }];
         });
         setLastUpdate(new Date());
-      }, []);
+      }, [source, applyToday]);
 
       useEffect(() => {
-        if (!live) return;
-        const id = setInterval(tick, 3000);
+        if (!live || !source) return;
+        const id = setInterval(tick, source === 'live' ? LIVE_POLL_MS : 3000);
         return () => clearInterval(id);
-      }, [live, tick]);
+      }, [live, source, tick]);
 
       useEffect(() => {
         if (!flash) return;
@@ -484,16 +564,27 @@
 
       return (
         <div>
-          <Header live={live} onToggleLive={() => setLive((v) => !v)} lastUpdate={lastUpdate} onInfo={() => setInfoOpen(true)} />
-          {history ? <Dashboard history={history} unit={unit} setUnit={setUnit} flash={flash} /> : <Spinner />}
-          <Footer />
+          <Header live={live} onToggleLive={() => setLive((v) => !v)} lastUpdate={lastUpdate} onInfo={() => setInfoOpen(true)} source={source} />
+          {source === 'demo' && <DemoNotice reason={demoReason} />}
+          {history ? <Dashboard history={history} unit={unit} setUnit={setUnit} flash={flash} source={source} /> : <Spinner />}
+          <Footer source={source} />
           <Modal isOpen={infoOpen} onClose={closeInfo} title="이 앱에 대해">
             <ul className="space-y-2 text-sm text-stone-300 list-disc pl-5">
-              <li>모든 시세는 <b className="text-amber-300">무작위로 생성한 데모 데이터</b>입니다.</li>
+              {source === 'live' ? (
+                <>
+                  <li>시세는 <b className="text-amber-300">gold-api.com</b> 국제 금 현물가(XAU)입니다.</li>
+                  <li>과거 일별 시세는 하루 평균가(USD)를 <b>현재 환율</b>로 원화 환산한 값입니다.</li>
+                  <li>실시간 ON 상태에서 30초마다 오늘 시세가 갱신됩니다.</li>
+                </>
+              ) : (
+                <>
+                  <li>모든 시세는 <b className="text-amber-300">무작위로 생성한 데모 데이터</b>입니다.</li>
+                  <li>실시간 ON 상태에서 3초마다 오늘 시세가 갱신됩니다.</li>
+                </>
+              )}
               <li>국내 기준가 = 국제 금값(USD/oz) × 환율 ÷ 31.1035 (g 환산)</li>
               <li>1돈 = 3.75g, 1oz(트로이온스) = 31.1035g</li>
-              <li>살 때 +{BUY_SPREAD * 100}%, 팔 때 {SELL_SPREAD * 100}% 스프레드를 가정합니다.</li>
-              <li>실시간 ON 상태에서 3초마다 오늘 시세가 갱신됩니다. 상승은 빨강, 하락은 파랑.</li>
+              <li>살 때 +{BUY_SPREAD * 100}%, 팔 때 {SELL_SPREAD * 100}% 스프레드를 가정합니다. 상승은 빨강, 하락은 파랑.</li>
             </ul>
           </Modal>
         </div>
