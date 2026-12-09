@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>골드 시세 측정기 (데모)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- ⚠️ 모든 CDN은 버전 고정. Babel 은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @keyframes flashUp { 0% { background-color: rgba(239, 68, 68, .25); } 100% { background-color: transparent; } }
+    @keyframes flashDown { 0% { background-color: rgba(59, 130, 246, .25); } 100% { background-color: transparent; } }
+    .flash-up { animation: flashUp .8s ease-out; }
+    .flash-down { animation: flashDown .8s ease-out; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+    .live-dot { animation: pulseDot 1.4s infinite; }
+  </style>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks Destructuring
+    // ========================================
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // ========================================
+    // 📊 Demo Data & Utils
+    // ========================================
+    // 모든 수치는 데모용 가상 데이터입니다. 실제 시세가 아닙니다.
+    const GRAM_PER_OZ = 31.1035;
+    const GRAM_PER_DON = 3.75;
+    const UNITS = {
+      g:   { label: '1g',        grams: 1 },
+      don: { label: '1돈 (3.75g)', grams: GRAM_PER_DON },
+      oz:  { label: '1oz (31.1g)', grams: GRAM_PER_OZ },
+    };
+    const PERIODS = [
+      { key: '1W', label: '1주', days: 7 },
+      { key: '1M', label: '1개월', days: 30 },
+      { key: '3M', label: '3개월', days: 90 },
+      { key: '1Y', label: '1년', days: 365 },
+    ];
+    const BUY_SPREAD = 0.025;   // 살 때 +2.5%
+    const SELL_SPREAD = -0.05;  // 팔 때 -5%
+
+    // 시드 고정 난수 → 새로고침해도 같은 히스토리
+    function mulberry32(seed) {
+      return function () {
+        seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateHistory(days = 365) {
+      const rand = mulberry32(20261209);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      let usdOz = 3150;   // 1년 전 국제 금값 (USD/oz, 데모)
+      let fx = 1360;      // 1년 전 원/달러 환율 (데모)
+      const rows = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(today); d.setDate(today.getDate() - i);
+        usdOz *= 1 + (rand() - 0.47) * 0.022;          // 완만한 상승 추세
+        fx *= 1 + (rand() - 0.5) * 0.006;
+        fx = Math.min(1480, Math.max(1300, fx));
+        rows.push({ date: d, usdOz, fx, krwG: (usdOz * fx) / GRAM_PER_OZ });
+      }
+      return rows;
+    }
+
+    const fmtKRW = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
+    const fmtUSD = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPct = (n) => (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+    const fmtDate = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+    const fmtTime = (d) => d.toLocaleTimeString('ko-KR', { hour12: false });
+    const trendColor = (n) => (n > 0 ? 'text-red-400' : n < 0 ? 'text-blue-400' : 'text-stone-400');
+    const trendArrow = (n) => (n > 0 ? '▲' : n < 0 ? '▼' : '–');
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-amber-400 text-stone-950 hover:bg-amber-300',
+        secondary: 'bg-stone-800 text-stone-100 hover:bg-stone-700',
+        danger: 'bg-red-600 text-white hover:bg-red-500',
+        ghost: 'bg-transparent text-stone-300 hover:bg-stone-800',
+      };
+      const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2', lg: 'px-6 py-3 text-lg' };
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onClick}
+          className={`rounded-lg font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Input({ id, type = 'text', label, value, onChange, placeholder, error, disabled, className = '', ...rest }) {
+      return (
+        <div className={className}>
+          {label && <label htmlFor={id} className="block text-sm text-stone-400 mb-1">{label}</label>}
+          <input
+            id={id} type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
+            aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined}
+            className={`w-full rounded-lg bg-stone-900 border px-3 py-2 text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-400 ${error ? 'border-red-500' : 'border-stone-700'}`}
+            {...rest}
+          />
+          {error && <p id={`${id}-err`} className="mt-1 text-xs text-red-400">{error}</p>}
+        </div>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <section className={`rounded-2xl bg-stone-900/70 border border-stone-800 shadow-lg p-5 ${className}`}>{children}</section>;
+    }
+
+    function Badge({ tone = 'gold', className = '', children }) {
+      const tones = {
+        gold: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
+        gray: 'bg-stone-800 text-stone-300 border-stone-700',
+        red: 'bg-red-500/15 text-red-300 border-red-500/30',
+      };
+      return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${tones[tone]} ${className}`}>{children}</span>;
+    }
+
+    function Tabs({ items, value, onChange, label }) {
+      return (
+        <div role="tablist" aria-label={label} className="inline-flex rounded-lg bg-stone-800 p-1">
+          {items.map((it) => (
+            <button
+              key={it.key} role="tab" aria-selected={value === it.key} type="button"
+              onClick={() => onChange(it.key)}
+              className={`px-3 py-1 text-sm rounded-md transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${value === it.key ? 'bg-amber-400 text-stone-950 font-semibold' : 'text-stone-300 hover:text-white'}`}
+            >
+              {it.label}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    function Modal({ isOpen, onClose, title, size = 'md', children }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-title"
+            className={`w-full ${sizes[size]} rounded-2xl bg-stone-900 border border-stone-700 p-6`}
+            onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="modal-title" className="text-lg font-bold">{title}</h2>
+              <Button variant="ghost" size="sm" onClick={onClose} aria-label="닫기">✕</Button>
+            </div>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    function Spinner() {
+      return (
+        <div role="status" className="flex flex-col items-center justify-center py-24 gap-3 text-stone-400">
+          <div className="h-10 w-10 rounded-full border-4 border-stone-700 border-t-amber-400 animate-spin" />
+          <span>시세 데이터를 불러오는 중…</span>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Common/Layout Components
+    // ========================================
+    function Header({ live, onToggleLive, lastUpdate, onInfo }) {
+      return (
+        <header className="border-b border-stone-800 bg-stone-950/80 backdrop-blur sticky top-0 z-40">
+          <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl" aria-hidden="true">🪙</span>
+              <div>
+                <h1 className="text-lg font-bold text-amber-300 leading-tight">골드 시세 측정기</h1>
+                <p className="text-xs text-stone-500">최근 업데이트 {lastUpdate ? fmtTime(lastUpdate) : '-'}</p>
+              </div>
+              <Badge tone="red">DEMO 데이터</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={onToggleLive} aria-pressed={live}>
+                <span className={`inline-block h-2 w-2 rounded-full mr-2 ${live ? 'bg-green-400 live-dot' : 'bg-stone-500'}`} />
+                {live ? '실시간 ON' : '일시정지'}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={onInfo} aria-label="안내">ⓘ</Button>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    function Footer() {
+      return (
+        <footer className="max-w-6xl mx-auto px-4 py-8 text-center text-xs text-stone-600">
+          본 화면의 모든 시세는 무작위로 생성된 데모 데이터이며 실제 금 시세·투자 판단과 무관합니다.
+        </footer>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    function PriceHero({ krwG, prevKrwG, unit, setUnit, flash }) {
+      const grams = UNITS[unit].grams;
+      const price = krwG * grams;
+      const diff = (krwG - prevKrwG) * grams;
+      const pct = ((krwG - prevKrwG) / prevKrwG) * 100;
+      return (
+        <Card className="lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h2 className="text-stone-400 text-sm">국내 금 기준가 (순금 24K)</h2>
+            <Tabs label="단위 선택" value={unit} onChange={setUnit}
+              items={Object.entries(UNITS).map(([key, u]) => ({ key, label: u.label }))} />
+          </div>
+          <div className={`rounded-xl px-2 -mx-2 ${flash}`} aria-live="polite">
+            <p className="text-4xl sm:text-5xl font-extrabold tracking-tight text-amber-300 tabular-nums">{fmtKRW(price)}</p>
+            <p className={`mt-2 font-semibold tabular-nums ${trendColor(diff)}`}>
+              {trendArrow(diff)} {fmtKRW(Math.abs(diff))} ({fmtPct(pct)}) <span className="text-stone-500 font-normal text-sm">전일 대비</span>
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 mt-5">
+            <div className="rounded-xl bg-red-500/10 border border-red-500/20 p-3">
+              <p className="text-xs text-red-300">살 때 (+{BUY_SPREAD * 100}%)</p>
+              <p className="text-lg font-bold tabular-nums">{fmtKRW(price * (1 + BUY_SPREAD))}</p>
+            </div>
+            <div className="rounded-xl bg-blue-500/10 border border-blue-500/20 p-3">
+              <p className="text-xs text-blue-300">팔 때 ({SELL_SPREAD * 100}%)</p>
+              <p className="text-lg font-bold tabular-nums">{fmtKRW(price * (1 + SELL_SPREAD))}</p>
+            </div>
+          </div>
+        </Card>
+      );
+    }
+
+    function StatTile({ label, value, sub, subColor = 'text-stone-500' }) {
+      return (
+        <Card className="p-4">
+          <p className="text-xs text-stone-400">{label}</p>
+          <p className="text-xl font-bold tabular-nums mt-1">{value}</p>
+          {sub && <p className={`text-xs mt-1 tabular-nums ${subColor}`}>{sub}</p>}
+        </Card>
+      );
+    }
+
+    function PriceChart({ rows, unit }) {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+      const grams = UNITS[unit].grams;
+
+      useEffect(() => {
+        const ctx = canvasRef.current.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 320);
+        grad.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        chartRef.current = new Chart(ctx, {
+          type: 'line',
+          data: { labels: [], datasets: [{ data: [], borderColor: '#fbbf24', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.25 }] },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (c) => fmtKRW(c.parsed.y) } },
+            },
+            scales: {
+              x: { ticks: { color: '#78716c', maxTicksLimit: 7 }, grid: { display: false } },
+              y: { ticks: { color: '#78716c', callback: (v) => (v / 10000).toLocaleString('ko-KR') + '만' }, grid: { color: 'rgba(120,113,108,.15)' } },
+            },
+          },
+        });
+        return () => chartRef.current.destroy();
+      }, []);
+
+      useEffect(() => {
+        const c = chartRef.current;
+        if (!c) return;
+        c.data.labels = rows.map((r) => fmtDate(r.date));
+        c.data.datasets[0].data = rows.map((r) => Math.round(r.krwG * grams));
+        c.update();
+      }, [rows, grams]);
+
+      return (
+        <div className="h-72 sm:h-80" role="img" aria-label="기간별 금 시세 추이 차트">
+          <canvas ref={canvasRef} />
+        </div>
+      );
+    }
+
+    function GoldCalculator({ krwG }) {
+      const [amount, setAmount] = useState('10');
+      const [unit, setUnit] = useState('don');
+      const n = parseFloat(amount);
+      const error = amount === '' ? '' : isNaN(n) || n < 0 ? '0 이상의 숫자를 입력하세요' : n > 100000 ? '너무 큰 값입니다' : '';
+      const grams = !error && amount !== '' ? n * UNITS[unit].grams : 0;
+      const base = grams * krwG;
+      return (
+        <Card>
+          <h2 className="font-bold mb-4">💰 내 금 가치 계산기</h2>
+          <div className="flex gap-2 items-end">
+            <Input id="calc-amount" type="number" min="0" step="0.1" label="보유량" value={amount}
+              onChange={(e) => setAmount(e.target.value)} error={error} className="flex-1" />
+            <div>
+              <label htmlFor="calc-unit" className="block text-sm text-stone-400 mb-1">단위</label>
+              <select id="calc-unit" value={unit} onChange={(e) => setUnit(e.target.value)}
+                className="rounded-lg bg-stone-900 border border-stone-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <option value="g">g</option><option value="don">돈</option><option value="oz">oz</option>
+              </select>
+            </div>
+          </div>
+          {grams > 0 ? (
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="text-stone-400">환산 중량</dt><dd className="tabular-nums">{grams.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} g</dd></div>
+              <div className="flex justify-between"><dt className="text-stone-400">기준가 평가액</dt><dd className="tabular-nums font-semibold text-amber-300">{fmtKRW(base)}</dd></div>
+              <div className="flex justify-between"><dt className="text-stone-400">지금 팔면</dt><dd className="tabular-nums text-blue-300">{fmtKRW(base * (1 + SELL_SPREAD))}</dd></div>
+              <div className="flex justify-between"><dt className="text-stone-400">지금 사면</dt><dd className="tabular-nums text-red-300">{fmtKRW(base * (1 + BUY_SPREAD))}</dd></div>
+            </dl>
+          ) : (
+            <p className="mt-4 text-sm text-stone-500">보유량을 입력하면 평가액을 계산해 드려요.</p>
+          )}
+        </Card>
+      );
+    }
+
+    function HistoryTable({ rows, unit }) {
+      const grams = UNITS[unit].grams;
+      const recent = rows.slice(-10).reverse();
+      if (recent.length === 0) return <p className="text-stone-500 text-sm">표시할 데이터가 없습니다.</p>;
+      return (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">최근 10일 금 시세</caption>
+            <thead>
+              <tr className="text-stone-400 border-b border-stone-800">
+                <th scope="col" className="text-left py-2 font-medium">날짜</th>
+                <th scope="col" className="text-right py-2 font-medium">국내 ({UNITS[unit].label})</th>
+                <th scope="col" className="text-right py-2 font-medium">등락률</th>
+                <th scope="col" className="text-right py-2 font-medium hidden sm:table-cell">국제 ($/oz)</th>
+                <th scope="col" className="text-right py-2 font-medium hidden sm:table-cell">환율</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recent.map((r, i) => {
+                const prev = rows[rows.length - 2 - i];
+                const pct = prev ? ((r.krwG - prev.krwG) / prev.krwG) * 100 : 0;
+                return (
+                  <tr key={r.date.toISOString()} className="border-b border-stone-800/60 hover:bg-stone-800/40">
+                    <td className="py-2">{r.date.toLocaleDateString('ko-KR')}{i === 0 && <Badge className="ml-2">오늘</Badge>}</td>
+                    <td className="py-2 text-right tabular-nums">{fmtKRW(r.krwG * grams)}</td>
+                    <td className={`py-2 text-right tabular-nums ${trendColor(pct)}`}>{fmtPct(pct)}</td>
+                    <td className="py-2 text-right tabular-nums hidden sm:table-cell">{fmtUSD(r.usdOz)}</td>
+                    <td className="py-2 text-right tabular-nums hidden sm:table-cell">{r.fx.toFixed(1)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    function Dashboard({ history, unit, setUnit, flash }) {
+      const [period, setPeriod] = useState('1M');
+      const days = PERIODS.find((p) => p.key === period).days;
+      const rows = useMemo(() => history.slice(-days), [history, days]);
+      const today = history[history.length - 1];
+      const yesterday = history[history.length - 2];
+      const stats = useMemo(() => {
+        const prices = rows.map((r) => r.krwG);
+        const hi = Math.max(...prices), lo = Math.min(...prices);
+        const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+        const chg = ((prices[prices.length - 1] - prices[0]) / prices[0]) * 100;
+        return { hi, lo, avg, chg };
+      }, [rows]);
+      const grams = UNITS[unit].grams;
+      const usdDiff = today.usdOz - yesterday.usdOz;
+      const fxDiff = today.fx - yesterday.fx;
+      const periodLabel = PERIODS.find((p) => p.key === period).label;
+
+      return (
+        <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <PriceHero krwG={today.krwG} prevKrwG={yesterday.krwG} unit={unit} setUnit={setUnit} flash={flash} />
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-5">
+              <StatTile label="국제 금값 (USD/oz)" value={fmtUSD(today.usdOz)}
+                sub={`${trendArrow(usdDiff)} ${fmtUSD(Math.abs(usdDiff))}`} subColor={trendColor(usdDiff)} />
+              <StatTile label="원/달러 환율" value={today.fx.toFixed(2) + '원'}
+                sub={`${trendArrow(fxDiff)} ${Math.abs(fxDiff).toFixed(2)}원`} subColor={trendColor(fxDiff)} />
+            </div>
+          </div>
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="font-bold">📈 시세 추이 <span className="text-stone-500 font-normal text-sm">({UNITS[unit].label} 기준)</span></h2>
+                <p className={`text-sm tabular-nums ${trendColor(stats.chg)}`}>{periodLabel} 수익률 {fmtPct(stats.chg)}</p>
+              </div>
+              <Tabs label="조회 기간" value={period} onChange={setPeriod} items={PERIODS} />
+            </div>
+            <PriceChart rows={rows} unit={unit} />
+            <div className="grid grid-cols-3 gap-3 mt-4 text-center">
+              <div><p className="text-xs text-stone-400">기간 최고</p><p className="font-semibold text-red-300 tabular-nums">{fmtKRW(stats.hi * grams)}</p></div>
+              <div><p className="text-xs text-stone-400">기간 평균</p><p className="font-semibold tabular-nums">{fmtKRW(stats.avg * grams)}</p></div>
+              <div><p className="text-xs text-stone-400">기간 최저</p><p className="font-semibold text-blue-300 tabular-nums">{fmtKRW(stats.lo * grams)}</p></div>
+            </div>
+          </Card>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <GoldCalculator krwG={today.krwG} />
+            <Card className="lg:col-span-2">
+              <h2 className="font-bold mb-3">🗓️ 최근 10일 시세</h2>
+              <HistoryTable rows={history} unit={unit} />
+            </Card>
+          </div>
+        </main>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [history, setHistory] = useState(null);
+      const [unit, setUnit] = useState('don');
+      const [live, setLive] = useState(true);
+      const [lastUpdate, setLastUpdate] = useState(null);
+      const [flash, setFlash] = useState('');
+      const [infoOpen, setInfoOpen] = useState(false);
+      const tickRand = useRef(mulberry32(Date.now() % 100000));
+
+      // 초기 로딩 (데모 데이터 생성, 로딩 상태 시연)
+      useEffect(() => {
+        const t = setTimeout(() => { setHistory(generateHistory(365)); setLastUpdate(new Date()); }, 600);
+        return () => clearTimeout(t);
+      }, []);
+
+      // 실시간 틱: 3초마다 오늘 시세를 소폭 변동
+      const tick = useCallback(() => {
+        setHistory((h) => {
+          if (!h) return h;
+          const r = tickRand.current;
+          const last = h[h.length - 1];
+          const usdOz = last.usdOz * (1 + (r() - 0.5) * 0.002);
+          const fx = last.fx * (1 + (r() - 0.5) * 0.0006);
+          const krwG = (usdOz * fx) / GRAM_PER_OZ;
+          setFlash(krwG >= last.krwG ? 'flash-up' : 'flash-down');
+          return [...h.slice(0, -1), { ...last, usdOz, fx, krwG }];
+        });
+        setLastUpdate(new Date());
+      }, []);
+
+      useEffect(() => {
+        if (!live) return;
+        const id = setInterval(tick, 3000);
+        return () => clearInterval(id);
+      }, [live, tick]);
+
+      useEffect(() => {
+        if (!flash) return;
+        const t = setTimeout(() => setFlash(''), 800);
+        return () => clearTimeout(t);
+      }, [flash, lastUpdate]);
+
+      const closeInfo = useCallback(() => setInfoOpen(false), []);
+
+      return (
+        <div>
+          <Header live={live} onToggleLive={() => setLive((v) => !v)} lastUpdate={lastUpdate} onInfo={() => setInfoOpen(true)} />
+          {history ? <Dashboard history={history} unit={unit} setUnit={setUnit} flash={flash} /> : <Spinner />}
+          <Footer />
+          <Modal isOpen={infoOpen} onClose={closeInfo} title="이 앱에 대해">
+            <ul className="space-y-2 text-sm text-stone-300 list-disc pl-5">
+              <li>모든 시세는 <b className="text-amber-300">무작위로 생성한 데모 데이터</b>입니다.</li>
+              <li>국내 기준가 = 국제 금값(USD/oz) × 환율 ÷ 31.1035 (g 환산)</li>
+              <li>1돈 = 3.75g, 1oz(트로이온스) = 31.1035g</li>
+              <li>살 때 +{BUY_SPREAD * 100}%, 팔 때 {SELL_SPREAD * 100}% 스프레드를 가정합니다.</li>
+              <li>실시간 ON 상태에서 3초마다 오늘 시세가 갱신됩니다. 상승은 빨강, 하락은 파랑.</li>
+            </ul>
+          </Modal>
+        </div>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
