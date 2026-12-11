@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>더치페이 포장마차</title>
+  <meta name="claude:search" content="모임 비용을 나누는 더치페이 계산기. 참석자와 차수별 금액, 결제한 사람, 술 마신 사람을 고르면 누가 누구에게 얼마를 보낼지 영수증으로 보여 주고 단톡방용 정산 문구를 복사한다. 노란 바탕에 빨간 포장마차 천막 모양. N빵, 정산, bill splitter.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { ground: 'var(--ground)', paper: 'var(--paper)', field: 'var(--field)', ink: 'var(--ink)', soft: 'var(--soft)', line: 'var(--line)', tent: 'var(--tent)', tenttext: 'var(--tenttext)' },
+      fontFamily: { sign: ['"Do Hyeon"', '"Malgun Gothic"', 'sans-serif'], body: ['"Gothic A1"', '"Apple SD Gothic Neo"', '"Malgun Gothic"', 'sans-serif'] },
+    } } };
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600;800&display=swap">
+  <!-- 모든 CDN은 버전 고정. Babel은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* VOICE  모임 끝나고 총무가 건네는 유쾌한 말투
+       IDEA   포장마차에서 받은 종이 영수증
+       PICTURE 실시간으로 찍히는 영수증
+       COLOUR 전구 노랑 + 천막 빨강 + 흰 종이 / TYPE 간판체 Do Hyeon
+       LAYOUT 왼쪽 입력, 오른쪽 영수증. 휴대폰은 위아래 + 하단 복사 버튼 */
+    :root { color-scheme: light dark;
+      --ground: light-dark(#ffd044, #260d0a); --paper: light-dark(#ffffff, #3b1914); --field: light-dark(#fff6dc, #2c110d);
+      --ink: light-dark(#2b120d, #ffeecb); --soft: light-dark(#6e4f45, #d6b09c); --line: light-dark(#e3cfa0, #6b392f);
+      --tent: light-dark(#cf2a17, #ffc93c); --tenttext: light-dark(#ffffff, #2b120d); }
+    :root[data-theme=light] { color-scheme: light }
+    :root[data-theme=dark] { color-scheme: dark }
+    body { margin: 0; background: var(--ground); color: var(--ink); overflow-x: clip; word-break: keep-all; }
+    /* 천막: 줄무늬 + 물결 밑단 */
+    .awning { height: 60px; background: repeating-linear-gradient(90deg, #cf2a17 0 40px, #fff4e0 40px 80px);
+      -webkit-mask: linear-gradient(#000 0 0) top/100% 41px no-repeat, radial-gradient(circle at 50% 0, #000 19.5px, #0000 20px) 0 40px/40px 20px repeat-x;
+      mask: linear-gradient(#000 0 0) top/100% 41px no-repeat, radial-gradient(circle at 50% 0, #000 19.5px, #0000 20px) 0 40px/40px 20px repeat-x; }
+    /* 영수증: 톱니 밑단 */
+    .receipt { -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/20px 100%;
+      mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/20px 100%; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--tent); outline-offset: 2px; }
+  </style>
+</head>
+<body class="font-body">
+  <div id="root"><p style="padding:40px 16px;text-align:center">계산기를 여는 중이에요…</p></div>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // ========================================
+    // 🧮 계산 로직
+    // ========================================
+    const STORE_KEY = 'q3-dutch-pay-v1';
+    const won = (n) => n.toLocaleString('ko-KR') + '원';
+    const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+    const SAMPLE = {
+      title: '송년회', unit: 100, tone: 'kind', sample: true,
+      people: [{ id: 'a', name: '민수' }, { id: 'b', name: '지영' }, { id: 'c', name: '현우' }, { id: 'd', name: '수아' }],
+      rounds: [
+        { id: 'r1', place: '고깃집', total: 186000, alcohol: 54000, payer: 'b', who: ['a', 'b', 'c', 'd'], drank: ['a', 'b', 'c'] },
+        { id: 'r2', place: '노래방', total: 45000, alcohol: 0, payer: 'a', who: ['a', 'b', 'c'], drank: ['a', 'b', 'c'] },
+        { id: 'r3', place: '편의점', total: 23400, alcohol: 0, payer: 'c', who: ['a', 'c'], drank: ['a', 'c'] },
+      ],
+    };
+
+    const emptyRound = (people) => ({ id: newId(), place: '', total: 0, alcohol: 0, payer: '', who: people.map((p) => p.id), drank: people.map((p) => p.id) });
+
+    // 계산에 넣을 수 없는 이유. 문제가 없으면 null
+    function roundProblem(r) {
+      if (!r.total) return '금액을 넣으면 계산에 들어가요.';
+      if (!r.payer) return '결제한 사람을 골라 주세요.';
+      if (!r.who.length) return '참석한 사람을 한 명 이상 골라 주세요.';
+      if (r.alcohol > r.total) return '술값이 총금액보다 커요.';
+      if (r.alcohol > 0 && !r.who.some((id) => r.drank.includes(id))) return '술 마신 사람을 한 명 이상 골라 주세요.';
+      return null;
+    }
+
+    // 결제하지 않은 사람은 올림해서 내고, 결제한 사람은 나머지만 부담한다.
+    // 그래서 올림으로 남는 돈은 자동으로 결제한 사람 몫이 된다.
+    function splitRound(r, unit) {
+      const drinkers = r.who.filter((id) => r.drank.includes(id));
+      const cost = {};
+      let others = 0;
+      r.who.forEach((id) => {
+        if (id === r.payer) return;
+        const raw = (r.total - r.alcohol) / r.who.length + (r.alcohol && drinkers.includes(id) ? r.alcohol / drinkers.length : 0);
+        cost[id] = Math.ceil((raw - 1e-6) / unit) * unit;
+        others += cost[id];
+      });
+      cost[r.payer] = r.total - others;
+      return cost;
+    }
+
+    function settle(state) {
+      const balance = {}, cost = {}, byRound = {};
+      let total = 0;
+      state.people.forEach((p) => { balance[p.id] = 0; cost[p.id] = 0; });
+      state.rounds.forEach((r) => {
+        if (roundProblem(r)) return;
+        const c = splitRound(r, state.unit);
+        byRound[r.id] = c;
+        total += r.total;
+        balance[r.payer] += r.total;
+        Object.entries(c).forEach(([id, v]) => { balance[id] -= v; cost[id] += v; });
+      });
+      // 큰 금액끼리 짝지어 송금 횟수를 줄인다
+      const list = Object.entries(balance).map(([id, v]) => ({ id, v }));
+      const give = list.filter((x) => x.v < 0).map((x) => ({ id: x.id, v: -x.v })).sort((a, b) => b.v - a.v);
+      const take = list.filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+      const sends = [];
+      let i = 0, j = 0;
+      while (i < give.length && j < take.length) {
+        const amount = Math.min(give[i].v, take[j].v);
+        sends.push({ from: give[i].id, to: take[j].id, amount });
+        give[i].v -= amount; take[j].v -= amount;
+        if (!give[i].v) i++;
+        if (!take[j].v) j++;
+      }
+      return { sends, cost, byRound, total };
+    }
+
+    const TONES = {
+      kind: { label: '다정하게', tail: '다들 즐거웠어요! 편할 때 보내 주세요 🙏' },
+      sharp: { label: '칼같이', tail: '오늘 자정까지 입금! 늦으면 다음 모임 1차 쏘기 🔪' },
+      royal: { label: '사극풍', tail: '어명이오! 지체 말고 냉큼 바치도록 하시오 📜' },
+    };
+
+    function makeMessage(state, result, accounts) {
+      const name = (id) => state.people.find((p) => p.id === id)?.name || '';
+      const lines = [`🧾 ${state.title.trim() || '모임'} 정산`, `총 ${won(result.total)}`, ''];
+      result.sends.forEach((s) => lines.push(`${name(s.from)} → ${name(s.to)} ${won(s.amount)}`));
+      const accs = [...new Set(result.sends.map((s) => s.to))].filter((id) => (accounts[id] || '').trim());
+      if (accs.length) { lines.push(''); accs.forEach((id) => lines.push(`💳 ${name(id)}: ${accounts[id].trim()}`)); }
+      lines.push('', TONES[state.tone].tail);
+      return lines.join('\n');
+    }
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY));
+        if (s && Array.isArray(s.people) && Array.isArray(s.rounds) && TONES[s.tone] && s.unit > 0) return s;
+      } catch (e) {}
+      return SAMPLE;
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'secondary', className = '', ...props }) {
+      const look = { primary: 'bg-tent text-tenttext', secondary: 'bg-paper text-ink border-2 border-ink', ghost: 'text-soft underline underline-offset-4' }[variant];
+      return <button type="button" className={`min-h-[44px] px-4 rounded-lg font-extrabold disabled:opacity-50 ${look} ${className}`} {...props} />;
+    }
+
+    function Input({ label, className = '', ...props }) {
+      return (
+        <label className={`block ${className}`}>
+          <span className="block text-sm font-semibold text-soft mb-1">{label}</span>
+          <input className="w-full min-h-[44px] px-3 rounded-lg bg-field border border-line text-ink text-base" {...props} />
+        </label>
+      );
+    }
+
+    function MoneyInput({ value, onChange, ...props }) {
+      return <Input {...props} inputMode="numeric" autoComplete="off" placeholder="0"
+        value={value ? value.toLocaleString('ko-KR') : ''}
+        onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '').slice(0, 9)))} />;
+    }
+
+    function Chip({ on, children, onClick }) {
+      return <button type="button" aria-pressed={on} onClick={onClick}
+        className={`min-h-[44px] px-4 rounded-full border-2 font-semibold ${on ? 'bg-ink text-paper border-ink' : 'bg-transparent text-soft border-line border-dashed'}`}>{children}</button>;
+    }
+
+    function Card({ children, className = '' }) {
+      return <section className={`bg-paper rounded-2xl p-4 sm:p-6 ${className}`}>{children}</section>;
+    }
+
+    function ChipGroup({ label, people, selected, onToggle }) {
+      return (
+        <div role="group" aria-label={label}>
+          <p className="text-sm font-semibold text-soft mb-1">{label}</p>
+          <div className="flex flex-wrap gap-2">
+            {people.map((p) => <Chip key={p.id} on={selected.includes(p.id)} onClick={() => onToggle(p.id)}>{p.name}</Chip>)}
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 입력 · 영수증
+    // ========================================
+    function PeopleCard({ people, onAdd, onRemove }) {
+      const [name, setName] = useState('');
+      const [error, setError] = useState('');
+      const submit = (e) => {
+        e.preventDefault();
+        const v = name.trim();
+        if (!v) return;
+        if (people.some((p) => p.name === v)) return setError('같은 이름이 있어요. 구분되게 적어 주세요.');
+        onAdd(v); setName(''); setError('');
+      };
+      return (
+        <Card>
+          <h2 className="font-sign text-2xl mb-3">누가 왔어요?</h2>
+          <ul className="flex flex-wrap gap-2 mb-3">
+            {people.map((p) => (
+              <li key={p.id} className="flex items-center bg-field border border-line rounded-full pl-4">
+                <span className="font-semibold break-all">{p.name}</span>
+                <button type="button" aria-label={`${p.name} 빼기`} onClick={() => onRemove(p.id)} className="w-11 h-11 text-xl text-soft">×</button>
+              </li>
+            ))}
+          </ul>
+          {!people.length && <p className="text-soft mb-3">아직 아무도 없어요. 이름부터 넣어 주세요.</p>}
+          <form onSubmit={submit} className="flex gap-2 items-end">
+            <Input label="이름" className="flex-1" value={name} maxLength={12} autoComplete="off" onChange={(e) => { setName(e.target.value); setError(''); }} />
+            <Button type="submit">추가</Button>
+          </form>
+          {error && <p role="alert" className="text-tent font-semibold mt-2">{error}</p>}
+        </Card>
+      );
+    }
+
+    function RoundCard({ round, index, people, onChange, onRemove }) {
+      const problem = roundProblem(round);
+      const toggle = (key, id) => onChange({ [key]: round[key].includes(id) ? round[key].filter((x) => x !== id) : [...round[key], id] });
+      const toggleWho = (id) => round.who.includes(id)
+        ? onChange({ who: round.who.filter((x) => x !== id) })
+        : onChange({ who: [...round.who, id] });
+      return (
+        <Card>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-sign text-2xl">{index + 1}차</h2>
+            <Button variant="ghost" onClick={onRemove} aria-label={`${index + 1}차 지우기`}>지우기</Button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="어디서" value={round.place} maxLength={20} placeholder="예: 고깃집" onChange={(e) => onChange({ place: e.target.value })} />
+            <label className="block">
+              <span className="block text-sm font-semibold text-soft mb-1">결제한 사람</span>
+              <select value={round.payer} onChange={(e) => onChange({ payer: e.target.value })} className="w-full min-h-[44px] px-3 rounded-lg bg-field border border-line text-ink text-base">
+                <option value="">골라 주세요</option>
+                {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+            <MoneyInput label="총금액 (원)" value={round.total} onChange={(total) => onChange({ total })} />
+            <MoneyInput label="그중 술값 (없으면 비워 두기)" value={round.alcohol} onChange={(alcohol) => onChange({ alcohol })} />
+          </div>
+          <div className="grid gap-3 mt-4">
+            <ChipGroup label="참석한 사람" people={people} selected={round.who} onToggle={toggleWho} />
+            {round.alcohol > 0 && <ChipGroup label="술 마신 사람" people={people.filter((p) => round.who.includes(p.id))} selected={round.drank} onToggle={(id) => toggle('drank', id)} />}
+          </div>
+          {problem && <p role="status" className="mt-3 font-semibold text-tent">{problem}</p>}
+        </Card>
+      );
+    }
+
+    function Receipt({ state, result, accounts, setAccounts, message, onTone, onCopy, copied, boxRef }) {
+      const name = (id) => state.people.find((p) => p.id === id)?.name || '';
+      const receivers = [...new Set(result.sends.map((s) => s.to))];
+      const costText = (v) => v < 0 ? `${won(-v)} 남음` : won(v);
+      return (
+        <section aria-label="정산 결과" className="receipt bg-paper px-5 sm:px-7 pt-7 pb-10">
+          <h2 className="font-sign text-3xl text-center break-all">{state.title.trim() || '모임'} 영수증</h2>
+          <p className="flex justify-between border-y-2 border-dashed border-line py-3 mt-4 font-extrabold"><span>총금액</span><span className="num">{won(result.total)}</span></p>
+
+          <h3 className="sr-only">보낼 돈</h3>
+          {result.sends.length ? (
+            <ul aria-live="polite" className="py-2">
+              {result.sends.map((s) => (
+                <li key={s.from + s.to} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
+                  <span className="font-semibold text-lg break-all">{name(s.from)} → {name(s.to)}</span>
+                  <span className="num font-sign text-4xl text-tent ml-auto">{won(s.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="py-8 text-center text-soft">{result.total ? '서로 보낼 돈이 없어요.' : '금액을 넣으면 보낼 돈이 여기에 찍혀요.'}</p>}
+
+          {result.total > 0 && (
+            <div className="border-t-2 border-dashed border-line pt-4">
+              <h3 className="font-extrabold mb-1">한 사람이 낼 금액</h3>
+              <ul>
+                {state.people.map((p) => (
+                  <li key={p.id} className="py-2 border-b border-line last:border-0">
+                    <div className="flex justify-between gap-3 font-semibold"><span className="break-all">{p.name}</span><span className="num">{costText(result.cost[p.id])}</span></div>
+                    <p className="text-sm text-soft">
+                      {state.rounds.map((r, i) => result.byRound[r.id] && (p.id in result.byRound[r.id]) ? `${i + 1}차 ${costText(result.byRound[r.id][p.id])}` : null).filter(Boolean).join(' · ') || '낼 돈이 없어요'}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {result.sends.length > 0 && (
+            <div className="border-t-2 border-dashed border-line pt-4 mt-2 grid gap-3">
+              <h3 className="font-extrabold">단톡방에 보낼 문구</h3>
+              <div role="group" aria-label="말투" className="flex flex-wrap gap-2">
+                {Object.entries(TONES).map(([k, t]) => <Chip key={k} on={state.tone === k} onClick={() => onTone(k)}>{t.label}</Chip>)}
+              </div>
+              {receivers.map((id) => <Input key={id} label={`${name(id)} 계좌 (선택, 저장되지 않아요)`} autoComplete="off" value={accounts[id] || ''} onChange={(e) => setAccounts({ ...accounts, [id]: e.target.value })} />)}
+              <textarea ref={boxRef} readOnly aria-label="정산 문구" value={message} rows={message.split('\n').length + 1} className="w-full p-3 rounded-lg bg-field border border-line text-ink text-base resize-none" />
+              <Button variant="primary" className="w-full text-lg hidden lg:block" onClick={onCopy}>{copied || '복사하기'}</Button>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    // ========================================
+    // 🚀 App
+    // ========================================
+    function App() {
+      const [state, setState] = useState(loadState);
+      const [accounts, setAccounts] = useState({}); // 계좌번호는 저장하지 않는다
+      const [undo, setUndo] = useState(null);
+      const [copied, setCopied] = useState('');
+      const boxRef = useRef(null);
+
+      useEffect(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }, [state]);
+      useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(''), 2500); return () => clearTimeout(t); }, [copied]);
+      useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 7000); return () => clearTimeout(t); }, [undo]);
+
+      const result = useMemo(() => settle(state), [state]);
+      const message = makeMessage(state, result, accounts);
+      const patch = (p) => setState((s) => ({ ...s, ...p, sample: false }));
+      const removing = (label, next) => { setUndo({ label, state }); patch(next); };
+
+      const addPerson = (name) => {
+        const id = newId();
+        patch({ people: [...state.people, { id, name }], rounds: state.rounds.map((r) => ({ ...r, who: [...r.who, id], drank: [...r.drank, id] })) });
+      };
+      const removePerson = (id) => removing('이름을 뺐어요', {
+        people: state.people.filter((p) => p.id !== id),
+        rounds: state.rounds.map((r) => ({ ...r, payer: r.payer === id ? '' : r.payer, who: r.who.filter((x) => x !== id), drank: r.drank.filter((x) => x !== id) })),
+      });
+      const changeRound = (id, p) => patch({ rounds: state.rounds.map((r) => (r.id === id ? { ...r, ...p } : r)) });
+      const reset = () => { setAccounts({}); removing('모두 비웠어요', { title: '', people: [], rounds: [emptyRound([])] }); };
+
+      const copy = async () => {
+        try { await navigator.clipboard.writeText(message); setCopied('복사했어요! 단톡방에 붙여 넣으세요'); }
+        catch (e) {
+          const box = boxRef.current;
+          let ok = false;
+          if (box) { box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch (err) {} }
+          setCopied(ok ? '복사했어요! 단톡방에 붙여 넣으세요' : '문구를 길게 눌러 복사해 주세요');
+        }
+      };
+
+      return (
+        <div className="pb-28 lg:pb-12">
+          <div className="awning" aria-hidden="true"></div>
+          <header className="max-w-[1160px] mx-auto px-4 pt-5 pb-6">
+            <h1 className="font-sign text-4xl sm:text-5xl leading-tight">그래서 나 얼마 보내면 돼?</h1>
+            <p className="mt-1 text-lg text-balance">차수마다 누가 왔고 누가 냈는지만 고르면 끝.</p>
+          </header>
+          <main className="max-w-[1160px] mx-auto px-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] items-start">
+            <div className="grid gap-4">
+              {state.sample && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold">지금 보이는 건 예시예요.</p>
+                  <Button onClick={reset}>비우고 시작하기</Button>
+                </div>
+              )}
+              <Card>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input label="모임 이름" value={state.title} maxLength={20} placeholder="예: 송년회" onChange={(e) => patch({ title: e.target.value })} />
+                  <label className="block">
+                    <span className="block text-sm font-semibold text-soft mb-1">올림 단위</span>
+                    <select value={state.unit} onChange={(e) => patch({ unit: Number(e.target.value) })} className="w-full min-h-[44px] px-3 rounded-lg bg-field border border-line text-ink text-base">
+                      {[1, 10, 100, 1000].map((u) => <option key={u} value={u}>{u.toLocaleString('ko-KR')}원 단위</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-sm text-soft mt-2">나누어떨어지지 않으면 올려서 내고, 남는 돈은 결제한 사람이 가져요.</p>
+              </Card>
+              <PeopleCard people={state.people} onAdd={addPerson} onRemove={removePerson} />
+              {state.rounds.map((r, i) => (
+                <RoundCard key={r.id} round={r} index={i} people={state.people} onChange={(p) => changeRound(r.id, p)}
+                  onRemove={() => removing(`${i + 1}차를 지웠어요`, { rounds: state.rounds.filter((x) => x.id !== r.id) })} />
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Button className="flex-1" onClick={() => patch({ rounds: [...state.rounds, emptyRound(state.people)] })}>{state.rounds.length + 1}차 추가</Button>
+                {!state.sample && <Button variant="ghost" onClick={reset}>모두 비우기</Button>}
+              </div>
+            </div>
+            <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+              <Receipt state={state} result={result} accounts={accounts} setAccounts={setAccounts} message={message}
+                onTone={(tone) => setState((s) => ({ ...s, tone }))} onCopy={copy} copied={copied} boxRef={boxRef} />
+            </div>
+          </main>
+
+          <div className="fixed bottom-0 inset-x-0 p-3 grid gap-2 pointer-events-none">
+            {undo && (
+              <div role="status" className="pointer-events-auto mx-auto flex items-center gap-2 bg-ink text-paper rounded-lg pl-4">
+                <span>{undo.label}</span>
+                <button type="button" className="min-h-[44px] px-4 font-extrabold underline" onClick={() => { setState(undo.state); setUndo(null); }}>되돌리기</button>
+              </div>
+            )}
+            {result.sends.length > 0 && <Button variant="primary" className="pointer-events-auto w-full lg:hidden text-lg min-h-[52px] shadow-lg" onClick={copy}>{copied || '정산 문구 복사하기'}</Button>}
+            <span className="sr-only" role="status">{copied}</span>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
