@@ -29,9 +29,10 @@
 
   /* 첫 화면: 왼쪽 어둠 속 세로 제목 */
   .hero { position: relative; min-height: 100svh; display: flex; align-items: center; gap: clamp(24px, 4vw, 64px); padding: 90px 5vw 60px; overflow: hidden; }
-  .hero > img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 75% 50%; }
+  .hero > img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 30% 50%; filter: brightness(.6); }
   .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,17,16,.9), rgba(12,17,16,.35) 45%, transparent 65%), linear-gradient(0deg, var(--ink), transparent 28%); }
-  .hero > h1, .hero > div { position: relative; z-index: 1; }
+  .hero > h1, .hero > div, .hero > .poster { position: relative; z-index: 1; }
+  .hero > .poster { container-type: inline-size; flex: none; width: min(36vw, 55svh); aspect-ratio: 2/3; margin-left: auto; box-shadow: 0 0 70px #000; }
   .hero h1 { writing-mode: vertical-rl; white-space: nowrap; font-size: min(17svh, 150px); line-height: 1; }
   .hero h1 b { font-weight: 400; color: var(--red); }
   .hero h1 small { display: block; font-size: .25em; margin-right: .5em; letter-spacing: .06em; }
@@ -45,14 +46,27 @@
   h2::before { content: ""; display: block; width: 110px; height: 7px; margin-bottom: 20px; background: var(--saekdong); }
   .dim { color: var(--mist); }
 
-  .intent { display: grid; grid-template-columns: minmax(260px, 400px) 1fr; gap: 7vw; align-items: center; }
+  .intent { display: grid; grid-template-columns: 1fr 2fr; gap: 5vw; }
   .intent p { max-width: 36em; margin-bottom: 18px; }
   .intent .lead { font-family: var(--display); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.55; }
   .poster { position: relative; overflow: hidden; width: 100%; }
-  .poster div { position: absolute; inset: auto 0 0; padding: 110px 16px 28px; text-align: center; background: linear-gradient(0deg, #080b0a 35%, transparent); }
-  .poster em { font-style: normal; font-size: 14px; }
-  .poster strong { display: block; font: 400 clamp(52px, 6vw, 76px)/1.1 var(--display); color: var(--red); }
-  .poster span { font-family: var(--display); font-size: 19px; }
+  .poster div { position: absolute; inset: auto 0 0; padding: 26cqw 5cqw 5.5cqw; text-align: center; background: linear-gradient(0deg, #080b0a 35%, transparent); }
+  .poster em { font: 400 4.7cqw/1.4 var(--display); }
+  .poster strong { display: block; font: 400 21cqw/1.08 var(--display); color: var(--red); }
+  .poster span { font-family: var(--display); font-size: 4.6cqw; }
+
+  /* 포스터 갤러리 */
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .gallery article { position: relative; }
+  .gallery iframe { display: block; width: 100%; aspect-ratio: 2/3; border: 0; pointer-events: none; transition: transform .3s; }
+  .gallery button { position: absolute; inset: 0; width: 100%; z-index: 1; }
+  .gallery article:hover iframe { transform: translateY(-6px); }
+  .gallery h3 { font-size: 23px; margin-top: 16px; }
+  .gallery p { font-size: 15px; color: var(--mist); }
+  #show[open] { display: grid; grid-template-columns: 60px auto 60px; align-items: center; gap: 12px; overflow: hidden; }
+  #show iframe { width: min(70vw, 58svh); aspect-ratio: 2/3; border: 0; display: block; }
+  #show p { text-align: center; }
+  #show .turn { position: static; width: 56px; height: 56px; font-size: 40px; line-height: 1; }
 
   .cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
   .cast img { aspect-ratio: 3/4; object-fit: cover; }
@@ -103,7 +117,12 @@
     .hero { align-items: flex-end; gap: 22px; padding-inline: 6vw; }
     .hero h1 { font-size: min(13svh, 25vw); }
     .hero::after { background: linear-gradient(0deg, var(--ink) 8%, rgba(12,17,16,.45) 65%, transparent); }
-    .hero p.say { font-size: 19px; } .hero p { font-size: 14px; }
+    .hero { flex-wrap: wrap; justify-content: center; padding-top: 84px; }
+    .hero > .poster { order: -1; width: min(72vw, 48svh); margin: 0 auto; }
+    .hero h1 { display: none; } .hero > div { text-align: center; } .go { margin-top: 12px; }
+    .gallery { grid-template-columns: 1fr 1fr; gap: 28px 14px; } .gallery h3 { font-size: 19px; }
+    #show[open] { grid-template-columns: 1fr 1fr; gap: 6px; } #show > div { grid-column: 1/-1; grid-row: 1; } #show iframe { width: min(92vw, 52svh); } #show .turn { justify-self: center; }
+    .hero p.say { font-size: 19px; margin-bottom: 6px; } .hero p.say br { display: none; } .hero p { font-size: 14px; }
     .intent, .ep, .end, .stills, .three { grid-template-columns: 1fr; }
     .three { gap: 30px; } .cast { grid-template-columns: 1fr 1fr; gap: 28px 14px; } .cast article:nth-child(even) { margin-top: 0; }
     .stills img { height: auto; }
@@ -115,7 +134,7 @@
 </head>
 <body>
 <nav>
-  <a href="#top">삼재</a><a href="#intent">기획 의도</a><a href="#cast">등장인물</a><a href="#omen">점괘</a><a href="#ep">1화</a><a href="#stills">스틸</a><a href="#trailer">예고편</a>
+  <a href="#top">삼재</a><a href="#intent">기획 의도</a><a href="#posters">포스터</a><a href="#cast">등장인물</a><a href="#omen">점괘</a><a href="#ep">1화</a><a href="#stills">스틸</a><a href="#trailer">예고편</a>
 </nav>
 
 <main>
@@ -123,21 +142,31 @@
     <img src="images/occult/wide.jpg" alt="비 내리는 산골 마을, 망가진 우산을 들고 불 켜진 신당 앞에 선 주인공">
     <h1><b>삼재</b><small>그리고 돌아오는 그 선배</small></h1>
     <div>
-      <p class="say">풀리지 않던<br>수수께끼 같은 함정들,<br>사실은 이것 때문이었다고?</p>
+      <p class="say">풀리지 않던 <br>수수께끼 같은 함정들, <br>사실은 이것 때문이었다고?</p>
       <p>퇴사한 줄 알았던 그 선배가<br>산에서 내려온다.</p>
-      <a class="go" href="#ep">1화 줄거리 보기</a>
+      <a class="go" href="#posters">포스터 보기</a>
     </div>
+    <button class="poster" data-poster="0" aria-label="메인 포스터 크게 보기"><img src="posters/main.jpg" alt="메인 포스터: 노란 부적이 매달린 숲길에서 논문을 끌어안은 주인공과 그 뒤에 상자를 들고 선 그 선배">
+      <div><em>떠난 사람은 뒤돌아보지 말 것</em><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div></button>
   </header>
 
   <section class="intent" id="intent">
-    <button class="poster" data-cap="메인 포스터"><img src="images/occult/poster.jpg" alt="메인 포스터: 노란 부적이 매달린 숲길에서 논문을 끌어안은 주인공과 그 뒤에 상자를 들고 선 그 선배">
-      <div><em>떠난 사람은 뒤돌아보지 말 것</em><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div></button>
+    <h2>기획 의도</h2>
     <div>
-      <h2>기획 의도</h2>
       <p class="lead">낡고 지친 직장인들에게 날리는, 조금 으스스하지만 따뜻한 위로.</p>
       <p>러닝머신에서 굴러떨어지고, 핸드폰은 깨지고, 겨우 떠난 줄 알았던 선배는 돌아온다고 합니다. 91년생 양띠 직장인은 비를 뚫고 산골 무당을 찾아갑니다.</p>
       <p>무당은 말합니다. 삼재라고, 내년까지라고. 하지만 이 드라마는 “운이 나빴다”로 끝나지 않습니다. 귀신보다 무서운 건 논문 마감이고, 굿판 옆에서도 노트북을 여는 사람이 결국 이기니까요.</p>
       <p class="dim">오컬트 오피스 미스터리 · 매주 출근길 08:30 공개</p>
+    </div>
+  </section>
+
+  <section id="posters">
+    <h2>포스터</h2>
+    <div class="gallery">
+      <article><iframe src="posters/1-film-main.html" title="영화 포스터" loading="lazy" inert></iframe><h3>영화 포스터</h3><p>떠난 사람은 뒤돌아보지 말 것</p><button data-poster="0" aria-label="영화 포스터 크게 보기"></button></article>
+      <article><iframe src="posters/3-moving.html" title="무빙 포스터" loading="lazy" inert></iframe><h3>무빙 포스터</h3><p>비가 내리고, 그가 다가와요</p><button data-poster="1" aria-label="무빙 포스터 크게 보기"></button></article>
+      <article><iframe src="posters/5-interactive-call.html" title="인터랙티브 포스터" loading="lazy" inert></iframe><h3>인터랙티브 포스터</h3><p>전화를 세 번 거절해 보세요</p><button data-poster="2" aria-label="인터랙티브 포스터 크게 보기"></button></article>
+      <article><iframe src="posters/6-3d-talisman.html" title="3D 포스터" loading="lazy" inert></iframe><h3>3D 포스터</h3><p>돌려 보고 붉은 부적을 눌러 보세요</p><button data-poster="3" aria-label="3D 포스터 크게 보기"></button></article>
     </div>
   </section>
 
@@ -205,11 +234,28 @@
   </section>
 </main>
 
+<dialog id="show" aria-label="포스터 크게 보기"><button class="turn" data-d="-1" aria-label="이전 포스터">‹</button><div><iframe title="포스터"></iframe><p></p></div><button class="turn" data-d="1" aria-label="다음 포스터">›</button><button class="x" aria-label="닫기">✕</button></dialog>
 <dialog id="viewer"><button aria-label="닫기">✕</button><img alt=""><p></p></dialog>
 
 <footer>2026년 11월 25일 일기를 드라마로 바꾼 수강생 개인 작품이에요. 등장인물은 모두 가상의 인물이고, 사진은 AI(fal.ai Nano Banana)로 만들었어요.</footer>
 
 <script>
+  // 포스터 크게 보기: 진짜 포스터를 띄워서 직접 만져 볼 수 있어요
+  const show = document.getElementById("show"), cards = [...document.querySelectorAll(".gallery article")];
+  let at = 0;
+  function poster(i) {
+    at = (i + cards.length) % cards.length;
+    show.querySelector("iframe").contentWindow.location.replace(new URL(cards[at].querySelector("iframe").getAttribute("src"), location.href));
+    show.querySelector("p").textContent = `${cards[at].querySelector("h3").textContent} (${at + 1}/${cards.length})`;
+    if (!show.open) show.showModal();
+  }
+  document.querySelectorAll("[data-poster]").forEach((b) => b.addEventListener("click", () => poster(+b.dataset.poster)));
+  show.querySelectorAll(".turn").forEach((b) => b.addEventListener("click", () => poster(at + +b.dataset.d)));
+  show.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") poster(at - 1); if (e.key === "ArrowRight") poster(at + 1); });
+  show.querySelector(".x").addEventListener("click", () => show.close());
+  show.addEventListener("click", (e) => { if (e.target === show) show.close(); });
+  show.addEventListener("close", () => show.querySelector("iframe").contentWindow.location.replace("about:blank"));
+
   const v = document.getElementById("viewer");
   document.querySelectorAll("[data-cap]").forEach((b) => b.addEventListener("click", () => {
     const i = b.querySelector("img"), big = v.querySelector("img");
