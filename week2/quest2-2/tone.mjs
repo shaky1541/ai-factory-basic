@@ -29,8 +29,8 @@ export function falKey() {
 }
 
 // 프롬프트(와 선택적으로 참고 이미지 경로들)로 한 장을 만들어 outPath에 저장해요.
-export async function generate({ prompt, aspectRatio = "16:9", outPath, refs = [] }) {
-  const body = { prompt: `${prompt} ${TONE}`, num_images: 1, aspect_ratio: aspectRatio, output_format: "png" };
+export async function generate({ prompt, aspectRatio = "16:9", outPath, refs = [], tone = TONE }) {
+  const body = { prompt: `${prompt} ${tone}`, num_images: 1, aspect_ratio: aspectRatio, output_format: "png" };
   let endpoint = `https://fal.run/${MODEL}`;
   if (refs.length) {
     body.image_urls = refs.map((p) => `data:image/png;base64,${readFileSync(p).toString("base64")}`);
