@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>몽상현상소</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23ff5a3c'/%3E%3Cpath d='M25 9a12 12 0 1 0 6 17A10 10 0 0 1 25 9z' fill='%23fff4e6'/%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- 모든 CDN은 버전 고정. Babel은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { room: '#2a0b0d', wall: '#3d1114', safe: '#ff5a3c', edge: '#f2b544', paper: '#f7eee2', ink: '#2b1512', film: '#120706' },
+          fontFamily: { sans: ['"IBM Plex Sans KR"', '"Malgun Gothic"', 'sans-serif'], title: ['"Gowun Batang"', 'serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 암실: 위쪽 안전등에서 붉은 빛이 내려온다 */
+    body { background: radial-gradient(90vw 70vh at 20% -10%, #8f1f1a 0%, transparent 70%) #2a0b0d; background-attachment: fixed; word-break: keep-all; }
+    /* 필름: 칸 위아래로 이어지는 구멍 */
+    .film {
+      --holes: repeating-linear-gradient(90deg, transparent 0 7px, #55211d 7px 17px, transparent 17px 24px);
+      background: var(--holes) 0 8px / 100% 9px no-repeat, var(--holes) 0 calc(100% - 8px) / 100% 9px no-repeat, #120706;
+      padding: 26px 5px;
+    }
+    /* 새 사진이 현상액 속에서 서서히 떠오른다 */
+    @keyframes develop { from { filter: sepia(1) brightness(1.9) contrast(.25) blur(5px); } to { filter: none; } }
+    .develop { animation: develop 2.6s ease-out; }
+    /* 현상액이 담긴 접시가 흔들린다 */
+    @keyframes tray { from { transform: translateX(-30%) rotate(-5deg); } to { transform: translateX(30%) rotate(5deg); } }
+    .liquid { animation: tray 1.6s ease-in-out infinite alternate; }
+    dialog::backdrop { background: rgba(18, 4, 4, .9); }
+    :focus-visible { outline: 3px solid #f2b544; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .develop, .liquid { animation: none; } }
+  </style>
+</head>
+<body class="text-paper font-sans min-h-screen">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useRef } = React;
+
+    // ========================================
+    // API (내 서버만 부른다. 키는 서버에만 있다)
+    // ========================================
+    async function api(path, body) {
+      let res;
+      try {
+        res = await fetch('/api' + path, body && {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+      } catch {
+        throw new Error('서버에 연결하지 못했어요. node server.js 가 켜져 있는지 확인해 주세요.');
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!json.success) throw new Error(json.message || '요청에 실패했어요. 다시 시도해 주세요.');
+      return json.data;
+    }
+
+    const IDEAS = [
+      '초승달에 걸터앉아 라면을 먹는 호랑이',
+      '비 오는 밤, 혼자 불 켜진 골목 세탁소',
+      '구름 위를 달리는 마을버스와 손 흔드는 할머니',
+      '책으로 쌓은 성에 사는 부엉이 왕',
+      '바닷속 편의점에서 일하는 문어 아르바이트생',
+      '눈 덮인 한옥 지붕 위에서 낮잠 자는 고양이들',
+    ];
+    const RATIOS = [['1:1', '정사각'], ['3:4', '세로'], ['16:9', '가로']];
+
+    // ========================================
+    // Design System Components
+    // ========================================
+    function Button({ variant = 'primary', className = '', ...rest }) {
+      const variants = {
+        primary: 'bg-safe text-ink hover:bg-[#ff7a5e] font-bold',
+        ghost: 'border border-paper/30 hover:bg-paper/10',
+      };
+      return <button type="button" {...rest} className={`rounded-md px-4 py-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${className}`} />;
+    }
+
+    function Chip({ on, className = '', ...rest }) {
+      return (
+        <button type="button" aria-pressed={on} {...rest}
+          className={`rounded-md px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed ${on ? 'bg-edge text-ink font-bold' : 'bg-film/60 hover:bg-film'} ${className}`} />
+      );
+    }
+
+    // ========================================
+    // Common Components
+    // ========================================
+    function Logo() {
+      return (
+        <svg viewBox="0 0 64 64" className="w-14 h-14 shrink-0" aria-hidden="true">
+          <rect width="64" height="64" rx="8" fill="#120706" />
+          {[5, 19, 33, 47].map(x => <g key={x} fill="#ff5a3c"><rect x={x + 1} y="4" width="9" height="6" rx="1.5" /><rect x={x + 1} y="54" width="9" height="6" rx="1.5" /></g>)}
+          <rect x="6" y="14" width="52" height="36" fill="#8f1f1a" />
+          <path d="M38 18a14 14 0 1 0 8 20 12 12 0 0 1-8-20z" fill="#f7eee2" />
+          <circle cx="45" cy="23" r="2" fill="#f2b544" />
+        </svg>
+      );
+    }
+
+    function Developing({ prompt }) {
+      const [sec, setSec] = useState(0);
+      useEffect(() => {
+        const t = setInterval(() => setSec(s => s + 1), 1000);
+        return () => clearInterval(t);
+      }, []);
+      return (
+        <div className="film" role="status">
+          <div className="relative aspect-square overflow-hidden bg-[#5a1512]">
+            <div className="liquid absolute -inset-x-1/2 top-1/2 h-full bg-safe/50 rounded-[45%]" />
+            <div className="relative h-full flex flex-col justify-between p-4">
+              <p className="text-sm line-clamp-3">{prompt}</p>
+              <p className="font-bold">현상 중 <span className="tabular-nums" aria-hidden="true">{sec}초</span></p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Frame({ item, isNew, onOpen }) {
+      return (
+        <div className="film relative">
+          <button type="button" onClick={onOpen} className="block w-full group" aria-label={`${item.no}번 크게 보기: ${item.prompt}`}>
+            <img src={item.image} alt={item.prompt} loading="lazy"
+              className={`w-full aspect-square object-cover group-hover:brightness-110 ${isNew ? 'develop' : ''}`} />
+          </button>
+          <span className="absolute left-2 bottom-[5px] bg-film px-1.5 text-xs leading-4 text-edge tabular-nums" aria-hidden="true">
+            {item.no}{item.styleLabel && ` ${item.styleLabel}`}
+          </span>
+        </div>
+      );
+    }
+
+    function Viewer({ item, onClose, onMove, onReuse }) {
+      const ref = useRef(null);
+      useEffect(() => { ref.current.showModal(); }, []);
+      return (
+        <dialog ref={ref} onClose={onClose} aria-label="그림 크게 보기"
+          onClick={e => e.target === ref.current && ref.current.close()}
+          onKeyDown={e => { if (e.key === 'ArrowLeft') onMove(-1); if (e.key === 'ArrowRight') onMove(1); }}
+          className="m-auto w-[min(1100px,94vw)] max-w-none max-h-[94vh] bg-paper text-ink rounded-md p-0 overflow-auto">
+          <div className="md:flex">
+            <div className="md:w-[62%] p-3 sm:p-5">
+              <img src={item.image} alt={item.prompt} className="w-full max-h-[84vh] object-contain" />
+            </div>
+            <div className="flex-1 p-5 md:pl-1 flex flex-col gap-4">
+              <p className="text-sm text-ink/70">{item.no}번 사진, {new Date(item.createdAt).toLocaleDateString('ko-KR')}</p>
+              <p className="font-title text-xl leading-relaxed">{item.prompt}</p>
+              {item.style && (
+                <p className="text-sm leading-relaxed text-ink/80"><b>{item.styleLabel}</b><br />{item.fullPrompt.slice(item.prompt.length + 2)}</p>
+              )}
+              <div className="mt-auto grid grid-cols-2 gap-2 text-center">
+                <Button className="col-span-2" onClick={() => { onReuse(item); ref.current.close(); }}>이 프롬프트 다시 쓰기</Button>
+                <a href={item.image} download={`몽상현상소-${item.no}.jpg`} className="col-span-2 rounded-md border border-ink/30 px-4 py-2.5 hover:bg-ink/5">그림 저장</a>
+                <button type="button" className="rounded-md border border-ink/30 py-2.5 hover:bg-ink/5" onClick={() => onMove(-1)}>이전</button>
+                <button type="button" className="rounded-md border border-ink/30 py-2.5 hover:bg-ink/5" onClick={() => onMove(1)}>다음</button>
+                <button type="button" className="col-span-2 py-2.5 underline" onClick={() => ref.current.close()}>닫기</button>
+              </div>
+            </div>
+          </div>
+        </dialog>
+      );
+    }
+
+    // ========================================
+    // App
+    // ========================================
+    function App() {
+      const [prompt, setPrompt] = useState('');
+      const [style, setStyle] = useState('');
+      const [ratio, setRatio] = useState('1:1');
+      const [styles, setStyles] = useState([]);
+      const [gallery, setGallery] = useState(null);
+      const [making, setMaking] = useState('');   // 만드는 중인 프롬프트
+      const [newNo, setNewNo] = useState(0);
+      const [openNo, setOpenNo] = useState(0);
+      const [error, setError] = useState('');
+      const inputRef = useRef(null);
+      const sheetRef = useRef(null);
+
+      useEffect(() => {
+        Promise.all([api('/styles'), api('/gallery')])
+          .then(([s, g]) => { setStyles(s); setGallery(g); })
+          .catch(e => { setError(e.message); setGallery([]); });
+      }, []);
+
+      const picked = styles.find(s => s.id === style);
+      const openIndex = (gallery || []).findIndex(g => g.no === openNo);
+
+      async function imagine() {
+        if (making || !prompt.trim()) return;
+        setMaking(prompt.trim());
+        setError('');
+        if (window.innerWidth < 1024) sheetRef.current.scrollIntoView();
+        try {
+          const item = await api('/imagine', { prompt, style, ratio });
+          setGallery(g => [item, ...g]);
+          setNewNo(item.no);
+        } catch (e) {
+          setError(e.message);
+        } finally {
+          setMaking('');
+        }
+      }
+
+      function suggest() {
+        const rest = IDEAS.filter(i => i !== prompt);
+        setPrompt(rest[Math.floor(Math.random() * rest.length)]);
+      }
+
+      function reuse(item) {
+        setPrompt(item.prompt); setStyle(item.style); setRatio(item.ratio);
+        setTimeout(() => inputRef.current.focus(), 0);
+      }
+
+      return (
+        <div className="max-w-[1500px] mx-auto px-4 sm:px-8 py-6 lg:py-10 lg:grid lg:grid-cols-[370px_1fr] lg:gap-10 lg:items-start">
+          <div className="lg:sticky lg:top-8">
+            <header className="flex items-center gap-4 mb-6">
+              <Logo />
+              <div>
+                <h1 className="font-title font-bold text-3xl leading-tight">몽상현상소</h1>
+                <p className="text-sm text-paper/80">꿈에서 본 장면을 인화해 드려요</p>
+              </div>
+            </header>
+
+            <form onSubmit={e => { e.preventDefault(); imagine(); }} className="space-y-5">
+              <div className="bg-paper text-ink rounded-md p-4">
+                <div className="flex justify-between items-baseline mb-2">
+                  <label htmlFor="prompt" className="font-bold">어떤 장면인가요?</label>
+                  <button type="button" onClick={suggest} disabled={!!making} className="text-sm underline disabled:opacity-50">아무거나 꿔 보기</button>
+                </div>
+                <textarea id="prompt" ref={inputRef} rows="4" maxLength="1000" value={prompt} disabled={!!making}
+                  onChange={e => setPrompt(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) imagine(); }}
+                  placeholder="초승달에 걸터앉아 라면을 먹는 호랑이"
+                  className="w-full bg-transparent font-title text-xl leading-relaxed resize-none placeholder:text-ink/55 rounded" />
+                {picked && <p className="text-sm text-[#a52d1b] border-t border-ink/15 pt-2" aria-live="polite">+ {picked.text}</p>}
+              </div>
+
+              <fieldset disabled={!!making}>
+                <legend className="text-sm font-bold mb-2">스타일</legend>
+                <div className="flex flex-wrap gap-2">
+                  {styles.map(s => <Chip key={s.id} on={style === s.id} onClick={() => setStyle(style === s.id ? '' : s.id)}>{s.label}</Chip>)}
+                </div>
+              </fieldset>
+
+              <fieldset disabled={!!making}>
+                <legend className="text-sm font-bold mb-2">비율</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {RATIOS.map(([r, name]) => <Chip key={r} on={ratio === r} onClick={() => setRatio(r)}>{name}</Chip>)}
+                </div>
+              </fieldset>
+
+              <Button type="submit" disabled={!!making || !prompt.trim()} className="w-full !py-4 text-lg">
+                {making ? '현상하는 중…' : 'Imagine'}
+              </Button>
+              {error && <p role="alert" className="bg-paper text-[#8f1f1a] font-medium rounded-md p-3 text-sm">{error}</p>}
+            </form>
+          </div>
+
+          <main ref={sheetRef} className="mt-10 lg:mt-0 scroll-mt-4">
+            <div className="flex items-baseline justify-between mb-4">
+              <h2 className="font-title font-bold text-2xl">인화한 사진</h2>
+              {gallery && <p className="tabular-nums text-edge">{gallery.length}장</p>}
+            </div>
+            {gallery && gallery.length === 0 && !making ? (
+              <div className="film"><p className="bg-[#5a1512] py-24 px-6 text-center">아직 빈 필름이에요. 장면을 적고 Imagine을 눌러 첫 사진을 인화해 보세요.</p></div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-y-3">
+                {making && <Developing prompt={making} />}
+                {(gallery || []).map(item => <Frame key={item.no} item={item} isNew={item.no === newNo} onOpen={() => setOpenNo(item.no)} />)}
+              </div>
+            )}
+          </main>
+
+          {openIndex >= 0 && (
+            <Viewer item={gallery[openIndex]} onClose={() => setOpenNo(0)} onReuse={reuse}
+              onMove={d => setOpenNo(gallery[(openIndex + d + gallery.length) % gallery.length].no)} />
+          )}
+        </div>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

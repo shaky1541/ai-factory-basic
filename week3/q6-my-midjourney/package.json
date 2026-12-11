@@ -1,0 +1,10 @@
+{
+  "name": "my-midjourney",
+  "version": "1.0.0",
+  "private": true,
+  "description": "몽상현상소 - 상상을 현상하는 나만의 미드저니 (fal.ai nano-banana)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^5.1.0" }
+}

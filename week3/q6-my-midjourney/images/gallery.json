@@ -1,0 +1,122 @@
+[
+  {
+    "no": 1,
+    "image": "/images/001.jpg",
+    "prompt": "초승달에 걸터앉아 라면을 먹는 호랑이",
+    "style": "minhwa",
+    "styleLabel": "민화",
+    "fullPrompt": "초승달에 걸터앉아 라면을 먹는 호랑이, 조선 시대 민화풍, 한지 위 오방색 채색과 해학적인 표현",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:43:02.842Z"
+  },
+  {
+    "no": 2,
+    "image": "/images/002.jpg",
+    "prompt": "바닷속 편의점에서 일하는 문어 아르바이트생",
+    "style": "anime3d",
+    "styleLabel": "3D 애니메이션",
+    "fullPrompt": "바닷속 편의점에서 일하는 문어 아르바이트생, 따뜻한 조명의 3D 애니메이션 영화 장면, 둥글고 귀여운 형태",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:43:29.781Z"
+  },
+  {
+    "no": 3,
+    "image": "/images/003.jpg",
+    "prompt": "비 오는 밤, 혼자 불 켜진 골목 세탁소",
+    "style": "pixel",
+    "styleLabel": "픽셀 아트",
+    "fullPrompt": "비 오는 밤, 혼자 불 켜진 골목 세탁소, 16비트 픽셀 아트, 또렷한 픽셀과 제한된 색상 팔레트",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:43:40.139Z"
+  },
+  {
+    "no": 4,
+    "image": "/images/004.jpg",
+    "prompt": "달빛 아래 파도를 타고 춤추는 잉어 두 마리",
+    "style": "najeon",
+    "styleLabel": "나전칠기",
+    "fullPrompt": "달빛 아래 파도를 타고 춤추는 잉어 두 마리, 검은 옻칠 바탕에 자개 조각을 이어 붙인 한국 전통 나전칠기, 무지갯빛 자개 광택",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:43:48.956Z"
+  },
+  {
+    "no": 5,
+    "image": "/images/005.jpg",
+    "prompt": "눈 덮인 한옥 지붕 위에서 낮잠 자는 고양이들",
+    "style": "hanji",
+    "styleLabel": "한지 인형",
+    "fullPrompt": "눈 덮인 한옥 지붕 위에서 낮잠 자는 고양이들, 겹겹이 찢어 붙인 한지로 만든 종이 인형 디오라마, 한지 섬유 질감",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:43:58.495Z"
+  },
+  {
+    "no": 6,
+    "image": "/images/006.jpg",
+    "prompt": "구름 위를 달리는 마을버스와 손 흔드는 할머니",
+    "style": "watercolor",
+    "styleLabel": "수채화",
+    "fullPrompt": "구름 위를 달리는 마을버스와 손 흔드는 할머니, 맑게 번지는 수채화, 종이 결과 물 자국이 보이는 부드러운 색감",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:44:10.654Z"
+  },
+  {
+    "no": 7,
+    "image": "/images/007.jpg",
+    "prompt": "책으로 쌓은 성에 사는 부엉이 왕",
+    "style": "sketch",
+    "styleLabel": "흑백 스케치",
+    "fullPrompt": "책으로 쌓은 성에 사는 부엉이 왕, 흑백 연필 스케치, 거친 선과 섬세한 명암",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:44:21.437Z"
+  },
+  {
+    "no": 8,
+    "image": "/images/008.jpg",
+    "prompt": "새벽 안개 낀 갈대밭에 덩그러니 놓인 빨간 공중전화 부스",
+    "style": "film",
+    "styleLabel": "필름 사진",
+    "fullPrompt": "새벽 안개 낀 갈대밭에 덩그러니 놓인 빨간 공중전화 부스, 오래된 35mm 필름 사진, 거친 입자와 바랜 색, 은은한 빛샘",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:44:34.463Z"
+  },
+  {
+    "no": 9,
+    "image": "/images/009.jpg",
+    "prompt": "달에 도착한 토끼 우주비행사가 떡방아를 찧는 모습",
+    "style": "anime3d",
+    "styleLabel": "3D 애니메이션",
+    "fullPrompt": "달에 도착한 토끼 우주비행사가 떡방아를 찧는 모습, 따뜻한 조명의 3D 애니메이션 영화 장면, 둥글고 귀여운 형태",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:44:45.314Z"
+  },
+  {
+    "no": 10,
+    "image": "/images/010.jpg",
+    "prompt": "고래를 타고 별을 낚는 할아버지",
+    "style": "watercolor",
+    "styleLabel": "수채화",
+    "fullPrompt": "고래를 타고 별을 낚는 할아버지, 맑게 번지는 수채화, 종이 결과 물 자국이 보이는 부드러운 색감",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:44:54.810Z"
+  },
+  {
+    "no": 11,
+    "image": "/images/011.jpg",
+    "prompt": "구름과 소나무 사이를 나는 봉황",
+    "style": "najeon",
+    "styleLabel": "나전칠기",
+    "fullPrompt": "구름과 소나무 사이를 나는 봉황, 검은 옻칠 바탕에 자개 조각을 이어 붙인 한국 전통 나전칠기, 무지갯빛 자개 광택",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:45:04.570Z"
+  },
+  {
+    "no": 12,
+    "image": "/images/012.jpg",
+    "prompt": "컵라면 속 온천에서 목욕하는 작은 사람들",
+    "style": "",
+    "styleLabel": "",
+    "fullPrompt": "컵라면 속 온천에서 목욕하는 작은 사람들",
+    "ratio": "1:1",
+    "createdAt": "2026-12-11T07:45:13.732Z"
+  }
+]
