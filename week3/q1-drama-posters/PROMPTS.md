@@ -37,6 +37,12 @@
 
 → 네 종류를 하나씩 골라 홈페이지 포스터 갤러리에 걸고, 1번을 첫 화면에 크게 배치
 
+> 돌아오는 선배는 연령대를 40대로 조금만 더젊게 부탁해 지금 사람은좋아
+>
+> 포스터에 들어간 삼재 글꼴에 핏방울이 튄듯한 이팩트 넣어줘
+
+→ 같은 얼굴을 유지하며 선배를 40대로 바꾸고 무빙 포스터를 다시 생성. 제목에 피가 튀고 흘러내리는 효과를 추가
+
 ## 2. AI에 넣은 프롬프트
 
 그림은 fal.ai **Nano Banana**(`fal-ai/nano-banana/edit`, 2:3), 영상은 **Kling 2.5 Turbo Pro**(이미지 → 영상, 5초)로 만들었어요. 영어 프롬프트는 에이전트가 썼고, 제목과 카피는 그림에 넣지 않고 HTML 글자로 얹었어요.
@@ -78,3 +84,22 @@ Vertical picture. The old man from the reference image sits very upright in some
 
 ### 6번. 3D 포스터 「부적」
 그림 생성 없이 에이전트가 Three.js 코드로 만듦.
+
+## 3. 고치면서 넣은 프롬프트
+
+### 그 선배를 40대로
+원본에서 선배 부분만 잘라 고친 뒤 얼굴만 다시 붙임 (Nano Banana).
+
+```text
+Edit this photo: make the older man look about 20 years younger while clearly staying the same person, a man of about 45: same square jaw, bushy eyebrows, calm unnerving stare and build, but short black hair with only a little grey at the temples and much smoother skin with light lines. Same clothes, pose, head size and position. Keep everything else in the picture exactly identical. Photographic, no text.
+```
+
+### 무빙 포스터 다시 만들기
+젊어진 선배가 있는 1번 그림으로 영상을 다시 생성 (Kling 2.5 Turbo Pro).
+
+```text
+Static locked camera. Rain falls through the dark forest, mist drifts, the yellow paper talismans swing on their red threads. The woman stands still, breathing, then her eyes shift sideways as she senses something. Far behind her, the black-haired man in his forties carrying the box slowly walks toward her. Quiet dread, no cuts, no camera movement, no text.
+```
+
+### 제목의 핏방울
+그림 생성 없이 에이전트가 코드([gen-blood.py](gen-blood.py))로 그림.

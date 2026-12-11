@@ -55,6 +55,14 @@
   .poster strong { display: block; font: 400 21cqw/1.08 var(--display); color: var(--red); }
   .poster span { font-family: var(--display); font-size: 4.6cqw; }
 
+
+/* 제목에 튄 핏방울 */
+.splash { position: relative; isolation: isolate; }
+.splash::after { content: ""; position: absolute; left: 50%; top: 50%; width: 265%; aspect-ratio: 500/280; transform: translate(-50%, -50%); background: url(posters/blood.svg) center/contain no-repeat; pointer-events: none; animation: splash .28s .35s cubic-bezier(.1,.9,.3,1) backwards; }
+@keyframes splash { from { opacity: 0; transform: translate(-50%, -50%) scale(.45); } }
+@media (prefers-reduced-motion: reduce) { .splash::after { animation: none; } }
+  .poster strong { width: max-content; margin: 0 auto; } .poster em, .poster span { position: relative; z-index: 2; }
+
   /* 포스터 갤러리 */
   .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
   .gallery article { position: relative; }
@@ -147,7 +155,7 @@
       <a class="go" href="#posters">포스터 보기</a>
     </div>
     <button class="poster" data-poster="0" aria-label="메인 포스터 크게 보기"><img src="posters/main.jpg" alt="메인 포스터: 노란 부적이 매달린 숲길에서 논문을 끌어안은 주인공과 그 뒤에 상자를 들고 선 그 선배">
-      <div><em>떠난 사람은 뒤돌아보지 말 것</em><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div></button>
+      <div><em>떠난 사람은 뒤돌아보지 말 것</em><strong class="splash">삼재</strong><span>그리고 돌아오는 그 선배</span></div></button>
   </header>
 
   <section class="intent" id="intent">

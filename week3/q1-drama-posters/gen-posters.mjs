@@ -21,7 +21,7 @@ export const JOBS = {
 };
 export const VIDEO_MODEL = "fal-ai/kling-video/v2.5-turbo/pro/image-to-video";
 export const VIDEO_PROMPT =
-  "Static locked camera. Rain falls through the dark forest, mist drifts, the yellow paper talismans swing on their red threads. The woman stands still, breathing, then her eyes shift sideways as she senses something. Far behind her, the old man carrying the box slowly walks toward her. Quiet dread, no cuts, no camera movement, no text.";
+  "Static locked camera. Rain falls through the dark forest, mist drifts, the yellow paper talismans swing on their red threads. The woman stands still, breathing, then her eyes shift sideways as she senses something. Far behind her, the black-haired man in his forties carrying the box slowly walks toward her. Quiet dread, no cuts, no camera movement, no text.";
 
 async function video() {
   const h = { Authorization: `Key ${falKey()}`, "Content-Type": "application/json" };

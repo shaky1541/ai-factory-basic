@@ -13,3 +13,11 @@ body { display: grid; place-items: center; color: var(--bone); font-family: var(
 .hint { position: absolute; z-index: 11; top: 4cqw; left: 0; right: 0; text-align: center; font-size: 3.6cqw; text-shadow: 0 0 1.5cqw #000; pointer-events: none; transition: opacity .6s; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* 제목에 튄 핏방울 */
+.splash { position: relative; isolation: isolate; }
+.splash::after { content: ""; position: absolute; left: 50%; top: 50%; width: 265%; aspect-ratio: 500/280; transform: translate(-50%, -50%); background: url(blood.svg) center/contain no-repeat; pointer-events: none; animation: splash .28s .35s cubic-bezier(.1,.9,.3,1) backwards; }
+@keyframes splash { from { opacity: 0; transform: translate(-50%, -50%) scale(.45); } }
+@media (prefers-reduced-motion: reduce) { .splash::after { animation: none; } }
+.title strong { width: max-content; margin: 0 auto; }
+.title p, .title span { position: relative; z-index: 2; }
