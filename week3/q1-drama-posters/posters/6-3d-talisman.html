@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>3D 포스터 · 부적</title><link rel="stylesheet" href="poster.css">
+<style>.stage{background:radial-gradient(circle at 50% 42%,#33453d,#0a0f0d 75%);cursor:grab;touch-action:pan-y}canvas{position:absolute;inset:0}</style></head>
+<body><main class="stage">
+<div class="hint" id="hint">돌려 보고, 붉은 부적을 눌러 보세요</div>
+<div class="title"><p id="copy">부적은 떼지 말라고 했잖아</p><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(async()=>{
+const stage=document.querySelector(".stage"),hint=document.getElementById("hint"),copy=document.getElementById("copy"),first=copy.textContent;
+if(!window.THREE){hint.textContent="3D를 불러오려면 인터넷 연결이 필요해요";return}
+try{await Promise.all(["三災몸물건사람넘어진다깨돌아온첫둘셋째","삼재"].map(t=>document.fonts.load('80px "Song Myung"',t)))}catch{}
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x18231e,7,17);
+const cam=new THREE.PerspectiveCamera(42,2/3,.1,50);cam.position.set(0,.3,10);cam.lookAt(0,-.55,0);
+scene.add(new THREE.HemisphereLight(0xe8e0cc,0x2a1a12,1.7));
+const fire=new THREE.PointLight(0xff8a3a,60,20);fire.position.set(2.5,-2.5,4);scene.add(fire);
+const moon=new THREE.DirectionalLight(0xbfd8d0,2);moon.position.set(-4,6,5);scene.add(moon);
+
+// 부적 그림을 캔버스에 그려서 종이에 입혀요
+function paper(lines,special){
+  const c=document.createElement("canvas");c.width=256;c.height=512;const g=c.getContext("2d");
+  g.fillStyle=special?"#c5341f":"#d8b04a";g.fillRect(0,0,256,512);
+  for(let i=0;i<900;i++){g.fillStyle=`rgba(60,30,0,${Math.random()*.08})`;g.fillRect(Math.random()*256,Math.random()*512,Math.random()*14,1)}
+  const ink=special?"#f4e3bd":"#b3200f";g.strokeStyle=g.fillStyle=ink;g.lineWidth=5;g.strokeRect(14,14,228,484);
+  g.textAlign="center";
+  if(lines){g.font='76px "Song Myung",Batang,serif';lines.forEach((t,i)=>g.fillText(t,128,130+i*92))}
+  else{
+    g.font='92px "Song Myung",Batang,serif';g.fillText("三",128,120);g.fillText("災",128,220);g.lineWidth=7;g.beginPath();g.moveTo(128,245);
+    for(let i=0;i<7;i++){g.lineTo(i%2?60:196,270+i*26);g.lineTo(i%2?190:70,280+i*26)}g.lineTo(128,475);g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+const geo=new THREE.PlaneGeometry(.75,1.5,1,10),p=geo.attributes.position;
+for(let i=0;i<p.count;i++)p.setZ(i,.07*Math.sin((p.getY(i)+.75)*2.6));geo.computeVertexNormals();
+const mat=m=>new THREE.MeshStandardMaterial({map:m,side:THREE.DoubleSide,roughness:.9});
+const yellow=mat(paper()),world=new THREE.Group(),all=[];scene.add(world);
+for(let i=0;i<46;i++){
+  const m=new THREE.Mesh(geo,yellow.clone()),a=i*2.4,r=2.9+(i%4)*.5;
+  m.position.set(Math.cos(a)*r,4.2-(i*7%46)/46*6.2,Math.sin(a)*r);m.rotation.y=Math.PI/2-a;m.userData={ry:m.rotation.y,s:Math.random()*9};
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,.72,0),new THREE.Vector3(0,7,0)]),new THREE.LineBasicMaterial({color:0xa32616}));
+  m.material.transparent=line.material.transparent=true;m.userData.fade=line.material;m.add(line);world.add(m);all.push(m);
+}
+const DATA=[["첫째","몸이","넘어진다","러닝머신에서 굴러떨어졌다"],["둘째","물건이","깨진다","핸드폰 액정에 거미줄이 쳤다"],["셋째","사람이","돌아온다","그 선배가, 내년에"]];
+const reds=DATA.map((d,i)=>{
+  const front=paper([d[0]],true),m=new THREE.Mesh(geo,mat(front)),a=i*2.094+1.57;
+  m.position.set(Math.cos(a)*2,.9-i*.35,Math.sin(a)*2);m.rotation.y=Math.PI/2-a;
+  m.userData={ry:m.rotation.y,s:i*2,home:m.position.clone(),front,back:paper([""],true),text:d[3]};
+  world.add(m);all.push(m);return m;
+});
+// 뒷면에 재앙의 이름 쓰기
+reds.forEach((m,i)=>{const d=DATA[i],c=m.userData.back.image,g=c.getContext("2d");g.fillStyle="#f4e3bd";g.font='52px "Song Myung",Batang,serif';[d[0],d[1],d[2]].forEach((t,k)=>g.fillText(t,128,170+k*95));m.userData.back.needsUpdate=true});
+
+// 가운데 무당 방울
+const bell=new THREE.Group(),brass=new THREE.MeshStandardMaterial({color:0xc08a35,metalness:.55,roughness:.32});
+const handle=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.7,20),new THREE.MeshStandardMaterial({color:0x4a1a10,roughness:.6}));handle.position.y=-.9;bell.add(handle);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.55,.06,14,48),brass);ring.rotation.x=1.57;bell.add(ring);
+for(let i=0;i<7;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.23,28,20),brass),a=i/7*6.283;s.position.set(Math.cos(a)*.6,-.12,Math.sin(a)*.6);
+  const slit=new THREE.Mesh(new THREE.BoxGeometry(.3,.025,.06),new THREE.MeshBasicMaterial({color:0x120a04}));slit.position.y=-.2;s.add(slit);bell.add(s)}
+const top=new THREE.Mesh(new THREE.SphereGeometry(.3,28,20),brass);top.position.y=.18;bell.add(top);
+bell.position.y=.35;world.add(bell);
+
+// 비
+const N=420,rp=new Float32Array(N*6);for(let i=0;i<N;i++){const X=(Math.random()-.5)*14,Y=Math.random()*12-5,Z=(Math.random()-.5)*12;rp.set([X,Y,Z,X,Y+.35,Z],i*6)}
+const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.BufferAttribute(rp,3));scene.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xa9bdb4,transparent:true,opacity:.28})));
+
+let vel=calm?0:.0025,down=null,rotX=0,open=null;const ray=new THREE.Raycaster();
+const pick=e=>{const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);return ray.intersectObjects(reds)[0]?.object};
+stage.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,moved:0};if(e.pointerType==="mouse")stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=e=>{if(!down){stage.style.cursor=pick(e)?"pointer":"grab";return}
+  const dx=e.clientX-down.x,dy=e.clientY-down.y;down.moved+=Math.abs(dx)+Math.abs(dy);if(!open){vel=dx*.004;rotX=Math.max(-.35,Math.min(.35,rotX+dy*.003))}down.x=e.clientX;down.y=e.clientY};
+stage.onpointercancel=()=>down=null;
+function show(m){
+  if(open){open.material.map=open.userData.front;scene.remove(open);world.add(open);open.position.copy(open.userData.home);open.rotation.set(0,open.userData.ry,0);open.scale.setScalar(1);open=null;copy.textContent=first}
+  else if(m){open=m;scene.attach(m);m.material.map=m.userData.back;copy.textContent=m.userData.text;hint.style.opacity=0}
+}
+stage.onpointerup=e=>{if(down&&down.moved<8){const m=pick(e);show(m)}down=null};
+const size=()=>{const b=stage.getBoundingClientRect();renderer.setSize(b.width,b.height)};new ResizeObserver(size).observe(stage);size();
+const front=new THREE.Vector3(0,.75,5.4),tmp=new THREE.Vector3();
+renderer.setAnimationLoop(t=>{
+  if(!open)world.rotation.y+=vel;
+  if(!down)vel+=((calm?0:.0025)-vel)*.04;
+  world.rotation.x+=(rotX-world.rotation.x)*.1;
+  if(!calm){
+    all.forEach(m=>{if(m===open)return;m.rotation.y=m.userData.ry+Math.sin(t/900+m.userData.s)*.28;m.rotation.x=Math.sin(t/700+m.userData.s)*.13});
+    bell.rotation.z=Math.sin(t/420)*.1;fire.intensity=60+Math.sin(t/80)*7+Math.sin(t/190)*9;
+    for(let i=0;i<N;i++){let y=rp[i*6+1]-.16;if(y<-5)y=7;rp[i*6+1]=y;rp[i*6+4]=y+.35}rg.attributes.position.needsUpdate=true;
+  }
+  // 앞쪽으로 온 노란 부적은 투명해져서 방울과 붉은 부적을 가리지 않아요
+  world.updateMatrixWorld();all.forEach(m=>{if(!m.userData.fade)return;const o=Math.max(0,Math.min(1,(1.2-m.getWorldPosition(tmp).z)/1.4));m.material.opacity=m.userData.fade.opacity=o;m.visible=o>.01});
+  if(open){open.position.lerp(front,.09);open.scale.lerp(new THREE.Vector3(1.35,1.35,1.35),.09);
+    open.quaternion.slerp(cam.quaternion,.09)}
+  renderer.render(scene,cam);
+});
+})();
+</script>
+</body></html>

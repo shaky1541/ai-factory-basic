@@ -1,0 +1,15 @@
+/* 포스터 6종이 같이 쓰는 틀: 2:3 비율, 같은 글꼴, 같은 색, 같은 제목 자리 */
+@import url("https://fonts.googleapis.com/css2?family=Song+Myung&display=swap");
+:root { --ink: #0c1110; --bone: #e4e4d8; --red: #d63a24; --display: "Song Myung", "Batang", serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #060908; overflow: hidden; }
+body { display: grid; place-items: center; color: var(--bone); font-family: var(--display); word-break: keep-all; }
+.stage { position: relative; width: min(100vw, 66.667vh); aspect-ratio: 2/3; overflow: hidden; background: var(--ink); container-type: inline-size; user-select: none; -webkit-user-select: none; }
+.fill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.title { position: absolute; z-index: 10; inset: auto 0 0; padding: 26cqw 5cqw 5.5cqw; text-align: center; pointer-events: none; background: linear-gradient(0deg, rgba(6,9,8,.96) 30%, transparent); }
+.title p { font-size: 4.7cqw; line-height: 1.4; text-shadow: 0 0 2cqw #000; }
+.title strong { display: block; font-weight: 400; font-size: 21cqw; line-height: 1.08; color: var(--red); }
+.title span { font-size: 4.6cqw; letter-spacing: .04em; }
+.hint { position: absolute; z-index: 11; top: 4cqw; left: 0; right: 0; text-align: center; font-size: 3.6cqw; text-shadow: 0 0 1.5cqw #000; pointer-events: none; transition: opacity .6s; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

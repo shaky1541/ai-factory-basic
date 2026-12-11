@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>인터랙티브 포스터 · 촛불</title><link rel="stylesheet" href="poster.css">
+<style>
+.stage{cursor:none;touch-action:pan-y}
+#him{position:absolute;left:73.5%;top:46%;width:1px;height:1px}
+.dark{background:#020403;-webkit-mask:radial-gradient(circle var(--r) at var(--x) var(--y),transparent 25%,#000);mask:radial-gradient(circle var(--r) at var(--x) var(--y),transparent 25%,#000);opacity:.975}
+.glow{background:radial-gradient(circle calc(var(--r)*.9) at var(--x) var(--y),rgba(255,170,70,.3),transparent);mix-blend-mode:screen}
+</style></head>
+<body><main class="stage">
+<div class="fill world"><img class="fill" src="forest.jpg" alt="안개 낀 밤 숲, 나무 사이에 서 있는 그 선배" draggable="false"><i id="him"></i></div>
+<div class="fill dark"></div><div class="fill glow"></div>
+<div class="hint" id="hint">숲을 비춰 보세요</div>
+<div class="title"><p id="copy">불을 비추면, 거기 그 사람이 있다</p><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div>
+</main>
+<script>
+const stage=document.querySelector(".stage"),world=document.querySelector(".world"),him=document.getElementById("him");
+const copy=document.getElementById("copy"),hint=document.getElementById("hint");
+// 찾고 나서 불을 치우면, 선배가 자리를 옮기며 점점 가까워져요
+const moves=["none","scaleX(-1)","scale(1.55)","scale(-2.1,2.1)"],origin="73.5% 46%";
+const lines=["찾았다.","방금 거기 있지 않았나?","가까워지고 있다.","자리, 안 치웠지?"],first=copy.textContent;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let n=0,found=false,x=.3,y=.3,tx=.3,ty=.3,touched=false,done=0;
+const place=()=>{world.style.transformOrigin=n===2?origin:"50% 46%";world.style.transform=moves[n]};
+const aim=e=>{const b=stage.getBoundingClientRect();tx=(e.clientX-b.left)/b.width;ty=(e.clientY-b.top)/b.height;touched=true;hint.style.opacity=0};
+stage.addEventListener("pointermove",aim);stage.addEventListener("pointerdown",aim);
+function frame(t){
+  if(!touched&&!calm){tx=.5+.32*Math.sin(t/1700);ty=.36+.16*Math.sin(t/1150)}
+  x+=(tx-x)*.12;y+=(ty-y)*.12;
+  const b=stage.getBoundingClientRect(),h=him.getBoundingClientRect();
+  const r=b.width*(.24+(calm?0:.008*Math.sin(t/90)+.006*Math.sin(t/37)));
+  stage.style.setProperty("--x",x*b.width+"px");stage.style.setProperty("--y",y*b.height+"px");stage.style.setProperty("--r",r+"px");
+  const d=Math.hypot(x*b.width+b.left-h.left,y*b.height+b.top-h.top)/b.width;
+  if(touched){
+    if(d<.13&&!found){found=true;copy.textContent=lines[n]}
+    if(d>.36&&found){found=false;copy.textContent=first;n=(n+1)%moves.length;place()}
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>

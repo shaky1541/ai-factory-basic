@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>무빙 포스터 · 다가온다</title><link rel="stylesheet" href="poster.css">
+<style>video{transition:opacity .35s}</style></head>
+<body><main class="stage">
+<video class="fill" src="moving.mp4" poster="main.jpg" autoplay muted loop playsinline aria-label="비 내리는 숲, 주인공 뒤로 그 선배가 다가오는 영상"></video>
+<div class="title"><p id="copy">뒤를 보지 마. 벌써 가까워.</p><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div>
+</main>
+<script>
+// 끝과 처음이 부드럽게 이어지도록 살짝 어두워졌다 밝아져요
+const v=document.querySelector("video");
+v.ontimeupdate=()=>{v.style.opacity=v.duration-v.currentTime<.45?0.15:1};
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){v.removeAttribute("autoplay");v.pause();v.controls=true}
+</script>
+</body></html>

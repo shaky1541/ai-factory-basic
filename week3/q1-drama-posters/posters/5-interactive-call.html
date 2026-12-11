@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>인터랙티브 포스터 · 거절해도</title><link rel="stylesheet" href="poster.css">
+<style>
+#phone{z-index:3}.screen{position:absolute;inset:0;background:radial-gradient(circle at 50% 28%,#26352f,#0a0f0d 70%)}
+.who{position:absolute;top:13cqw;width:100%;display:grid;justify-items:center;font-size:9cqw}
+.who img{width:34cqw;border-radius:50%;margin-bottom:4cqw;animation:ring 1.1s infinite}
+.who b{font-weight:400}.who small{font-size:4.4cqw;color:#b4beb7}
+.keys{position:absolute;top:78cqw;width:100%;display:flex;justify-content:center;gap:24cqw;z-index:12}
+.keys button{background:none;font-size:4cqw}.keys i{display:grid;place-items:center;width:17cqw;height:17cqw;margin-bottom:1.5cqw;border-radius:50%;font-style:normal;font-size:8cqw;background:#c9301c}#yes i{background:#2c7d4c}
+#crack{pointer-events:none;z-index:13}
+#shards{pointer-events:none;z-index:4}#shards .screen{transition:transform 1.1s cubic-bezier(.5,0,.9,.6),opacity .4s .8s}
+#again{position:absolute;z-index:12;top:4cqw;right:4cqw;padding:1.5cqw 3cqw;font-size:3.6cqw;background:rgba(0,0,0,.6)}
+.shake{animation:shake .35s}
+@keyframes ring{50%{box-shadow:0 0 0 3cqw rgba(228,228,216,.16)}}
+@keyframes shake{20%,60%{transform:translateX(-2cqw)}40%,80%{transform:translateX(2cqw)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body><main class="stage">
+<img class="fill" src="call.jpg" alt="어두운 사무실, 내 자리에 앉아 있는 그 선배">
+<div class="fill" id="phone"><div class="screen">
+  <div class="who"><img src="senior-face.jpg" alt="" draggable="false"><b>그 선배</b><small id="state">전화가 왔어요</small></div>
+  <div class="keys"><button id="no" aria-label="거절"><i>✕</i>거절</button><button id="yes" aria-label="받기"><i>✓</i>받기</button></div>
+</div><canvas class="fill" id="crack"></canvas></div>
+<div class="fill" id="shards"></div>
+<button id="again" hidden>다시 보기</button>
+<div class="title"><p id="copy">거절해도, 그 선배는 돌아온다</p><strong>삼재</strong><span>그리고 돌아오는 그 선배</span></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),phone=$("phone"),cv=$("crack"),ctx=cv.getContext("2d"),copy=$("copy"),first=copy.textContent;
+let n=0,busy=false;
+cv.width=600;cv.height=900;
+function crack(cx,cy){ // 거미줄처럼 금 긋기
+  ctx.strokeStyle="rgba(235,245,240,.75)";
+  const rays=[];
+  for(let i=0;i<13;i++){
+    let a=i/13*6.28+Math.random()*.3,px=cx,py=cy;const pts=[];
+    ctx.beginPath();ctx.lineWidth=.8+Math.random()*1.6;ctx.moveTo(px,py);
+    for(let s=0;s<6+n*2;s++){a+=(Math.random()-.5)*.5;px+=Math.cos(a)*(20+s*9);py+=Math.sin(a)*(20+s*9);ctx.lineTo(px,py);pts.push([px,py])}
+    ctx.stroke();rays.push(pts);
+  }
+  ctx.lineWidth=.7;
+  for(const k of [0,1,3])for(let i=0;i<13;i++)if(Math.random()<.8){const p=rays[i][k],q=rays[(i+1)%13][k];ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke()}
+}
+function shatter(){
+  busy=true;const screen=document.querySelector("#phone .screen"),box=$("shards"),C=5,R=7,P=[];
+  for(let r=0;r<=R;r++)for(let c=0;c<=C;c++)P.push([c/C*100+(c%C?(Math.random()-.5)*13:0),r/R*100+(r%R?(Math.random()-.5)*9:0)]);
+  const at=(r,c)=>P[r*(C+1)+c],poly=p=>"polygon("+p.map(q=>q[0]+"% "+q[1]+"%").join()+")";
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const t of [[at(r,c),at(r,c+1),at(r+1,c)],[at(r,c+1),at(r+1,c+1),at(r+1,c)]]){
+    const s=screen.cloneNode(true);s.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));s.querySelectorAll("button").forEach(e=>e.tabIndex=-1);s.inert=true;
+    s.style.clipPath=poly(t);s.style.transformOrigin=t[0][0]+"% "+t[0][1]+"%";box.append(s);
+    setTimeout(()=>{s.style.transform=`translate(${(Math.random()-.5)*50}%,${60+Math.random()*70}%) rotate(${(Math.random()-.5)*110}deg)`;s.style.opacity=0},40+Math.random()*280);
+  }
+  phone.hidden=true;phone.style.display="none";copy.textContent="자리, 안 치웠지?";
+  setTimeout(()=>{box.replaceChildren();$("again").hidden=false;busy=false},1700);
+}
+function hit(e){
+  if(busy)return;n++;
+  const b=cv.getBoundingClientRect(),k=e.currentTarget.querySelector("i").getBoundingClientRect();
+  crack((k.left+k.width/2-b.left)/b.width*600+(Math.random()-.5)*160,(k.top-b.top)/b.height*900-n*110);
+  phone.classList.remove("shake");void phone.offsetWidth;phone.classList.add("shake");
+  if(n>2||e.currentTarget.id==="yes"){busy=true;setTimeout(shatter,350)}
+  else{$("state").textContent=n===1?"거절했는데, 또 왔어요":"부재중 47통"}
+}
+$("no").onclick=hit;$("yes").onclick=hit;
+$("again").onclick=()=>{n=0;ctx.clearRect(0,0,600,900);$("state").textContent="전화가 왔어요";copy.textContent=first;phone.hidden=false;phone.style.display="";$("again").hidden=true};
+</script>
+</body></html>
