@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>옥분신당</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b3261e'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff5e1'%3E%EC%98%A5%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Song+Myung&display=swap">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { hanji: '#f3ead7', paper: '#fffaf0', ink: '#2a211b', dancheong: '#174b43', cinnabar: '#b3261e', gold: '#dba53a', smoke: '#75695c' },
+      fontFamily: { sans: ['"Gowun Dodum"', 'sans-serif'], title: ['"Song Myung"', 'serif'] },
+    } } };
+  </script>
+  <style>
+    body { word-break: keep-all; overflow-wrap: anywhere; }
+    /* 색동 띠 (오방색) */
+    .saekdong { background: repeating-linear-gradient(90deg, #b3261e 0 28px, #dba53a 28px 56px, #fffaf0 56px 84px, #1f6f8b 84px 112px, #2a211b 112px 140px); }
+    @keyframes ring { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+    .ringing { animation: ring .5s ease-in-out infinite; transform-origin: 50% 8%; }
+    @media (prefers-reduced-motion: reduce) { .ringing { animation: none; } }
+  </style>
+</head>
+<body class="bg-hanji text-ink font-sans">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks & 설정
+    // ========================================
+    const { useState, useEffect, useRef } = React;
+    const API_BASE_URL = '/api';
+    const STORAGE_KEY = 'okbun-chat-v1';
+    const SUGGESTIONS = [
+      '할매, 오늘 저녁 뭐 먹을까?',
+      '할 일은 많은데 하기가 싫어',
+      '와이파이가 자꾸 끊기는데 왜 그래?',
+    ];
+
+    function loadMessages() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(saved) ? saved.filter(m => m && typeof m.content === 'string' && ['user', 'assistant'].includes(m.role)) : [];
+      } catch { return []; }
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Bell({ ringing = false, className = '' }) {
+      return (
+        <svg viewBox="0 0 32 32" aria-hidden="true" className={`${className} ${ringing ? 'ringing' : ''}`}>
+          <path d="M16 3v5" stroke="#b3261e" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="16" cy="18" r="10" fill="#dba53a" />
+          <path d="M6 18h20" stroke="#8a5d12" strokeWidth="1.8" />
+          <circle cx="16" cy="22.5" r="2" fill="#5a3b08" />
+          <path d="M16 23v5" stroke="#5a3b08" strokeWidth="1.8" />
+        </svg>
+      );
+    }
+
+    function Seal({ className = '' }) {
+      return <span aria-hidden="true" className={`shrink-0 grid place-items-center rounded-lg bg-cinnabar text-paper font-title ${className}`}>옥</span>;
+    }
+
+    // ========================================
+    // 🧩 Common/Layout Components
+    // ========================================
+    function Header({ count, onReset, disabled }) {
+      return (
+        <header className="bg-dancheong text-paper">
+          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+            <Seal className="w-10 h-10 text-2xl" />
+            <div className="flex-1 min-w-0">
+              <h1 className="font-title text-2xl leading-tight">옥분신당</h1>
+              <p className="text-sm text-paper/80">{count ? `${count}번 물어봤어요` : '잔소리까지 공짜'}</p>
+            </div>
+            {count > 0 && (
+              <button onClick={onReset} disabled={disabled}
+                className="min-h-[44px] px-3 rounded-lg text-sm hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40">
+                새로 시작
+              </button>
+            )}
+          </div>
+          <div className="saekdong h-1.5" />
+        </header>
+      );
+    }
+
+    function Message({ role, content, waiting }) {
+      if (role === 'user') {
+        return (
+          <div className="flex justify-end">
+            <p className="max-w-[80%] whitespace-pre-wrap leading-relaxed rounded-2xl rounded-br-sm bg-dancheong text-paper px-4 py-2.5">{content}</p>
+          </div>
+        );
+      }
+      return (
+        <div className="flex items-start gap-2.5">
+          <Seal className="w-9 h-9 text-xl" />
+          <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-paper border border-ink/10 px-4 py-2.5">
+            {waiting
+              ? <p role="status" className="flex items-center gap-2 text-smoke"><Bell ringing className="w-6 h-6" />신령님께 여쭙는 중</p>
+              : <p className="whitespace-pre-wrap leading-relaxed">{content}</p>}
+          </div>
+        </div>
+      );
+    }
+
+    function Welcome({ onPick }) {
+      return (
+        <div className="min-h-full flex flex-col items-center justify-center text-center py-8">
+          <Bell className="w-20 h-20 mb-4" />
+          <h2 className="font-title text-3xl sm:text-4xl">왔으면 앉거라, 아가</h2>
+          <p className="mt-3 text-smoke">고민이든 저녁 메뉴든, 옥분 할매한테 물어봐.</p>
+          <div className="mt-7 w-full max-w-sm flex flex-col gap-2.5">
+            {SUGGESTIONS.map(q => (
+              <button key={q} onClick={() => onPick(q)}
+                className="min-h-[48px] px-4 py-2.5 rounded-xl bg-paper border border-ink/15 hover:border-cinnabar hover:text-cinnabar focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar transition-colors">
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function Composer({ value, onChange, onSend, busy, inputRef }) {
+      const handleKeyDown = e => {
+        // 한글 조합 중 Enter는 무시 (마지막 글자가 두 번 보내지는 것 방지)
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); }
+      };
+      return (
+        <form onSubmit={e => { e.preventDefault(); onSend(); }} className="w-full max-w-3xl mx-auto px-4 pt-2 pb-4 flex items-end gap-2">
+          <label htmlFor="chat-input" className="sr-only">메시지</label>
+          <textarea id="chat-input" ref={inputRef} rows={1} maxLength={4000} value={value} onChange={e => onChange(e.target.value)} onKeyDown={handleKeyDown}
+            placeholder="할매한테 물어보기"
+            className="flex-1 min-w-0 resize-none min-h-[50px] max-h-40 rounded-2xl bg-paper border border-ink/20 px-4 py-3 leading-normal placeholder:text-smoke focus:outline-none focus:border-dancheong focus:ring-2 focus:ring-dancheong/25" />
+          <button type="submit" disabled={busy || !value.trim()}
+            className="shrink-0 h-[50px] px-5 rounded-2xl bg-cinnabar text-paper font-bold hover:bg-[#962019] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cinnabar disabled:bg-smoke/40 disabled:cursor-not-allowed">
+            {busy ? '기다려' : '보내기'}
+          </button>
+        </form>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [messages, setMessages] = useState(loadMessages);
+      const [draft, setDraft] = useState('');
+      const [reply, setReply] = useState(null); // 답을 받는 중이면 문자열, 아니면 null
+      const [error, setError] = useState('');
+      const busyRef = useRef(false);
+      const scrollRef = useRef(null);
+      const stickRef = useRef(true);
+      const inputRef = useRef(null);
+      const busy = reply !== null;
+
+      // 새로고침해도 대화가 남게 저장
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch { /* 저장이 막힌 브라우저 */ }
+      }, [messages]);
+
+      // 맨 아래를 보고 있을 때만 따라 내려간다
+      useEffect(() => {
+        const el = scrollRef.current;
+        if (stickRef.current) el.scrollTop = el.scrollHeight;
+      }, [messages, reply, error]);
+
+      // 새로고침 직후 화면 크기가 잡히면 마지막 대화로 내려간다
+      useEffect(() => {
+        const el = scrollRef.current;
+        const ro = new ResizeObserver(() => { if (stickRef.current) el.scrollTop = el.scrollHeight; });
+        ro.observe(el);
+        return () => ro.disconnect();
+      }, []);
+
+      // 입력창 높이를 내용에 맞춘다
+      useEffect(() => {
+        const el = inputRef.current;
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight + 2}px`;
+      }, [draft]);
+
+      async function send(text = draft) {
+        const content = text.trim();
+        if (!content || busyRef.current) return;
+        busyRef.current = true;
+        stickRef.current = true;
+        const before = messages;
+        const next = [...before, { role: 'user', content }];
+        setMessages(next);
+        setDraft('');
+        setError('');
+        setReply('');
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: next }),
+          });
+          if (!res.ok) {
+            const json = await res.json().catch(() => ({}));
+            throw new Error(json.message || '서버가 답하지 않아요.');
+          }
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '', full = '', finished = false;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop();
+            for (const line of lines) {
+              const data = JSON.parse(line);
+              if (data.error) throw new Error(data.error);
+              if (data.done) finished = true;
+              // 한 글자씩 타이핑되듯 보여 준다
+              for (const ch of data.text || '') {
+                full += ch;
+                setReply(full);
+                if (!document.hidden) await new Promise(r => setTimeout(r, 12));
+              }
+            }
+          }
+          if (!finished) throw new Error('답이 중간에 끊겼어요. 다시 보내 주세요.');
+          setMessages([...next, { role: 'assistant', content: full }]);
+        } catch (err) {
+          // 실패하면 보낸 말을 입력창에 돌려놓는다
+          setMessages(before);
+          setDraft(d => d || content);
+          setError(err instanceof TypeError ? '서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.' : err.message);
+        } finally {
+          setReply(null);
+          busyRef.current = false;
+          inputRef.current?.focus();
+        }
+      }
+
+      function reset() {
+        if (!confirm('지금까지 나눈 대화를 모두 지울까요?')) return;
+        setMessages([]);
+        setError('');
+      }
+
+      return (
+        <div className="h-[100dvh] flex flex-col">
+          <Header count={messages.filter(m => m.role === 'user').length} onReset={reset} disabled={busy} />
+          <main ref={scrollRef} className="flex-1 overflow-y-auto"
+            onScroll={e => { const el = e.currentTarget; stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
+            <div className="max-w-3xl mx-auto px-4 py-5 min-h-full flex flex-col">
+              {messages.length === 0 && !busy
+                ? <div className="flex-1 grid"><Welcome onPick={send} /></div>
+                : (
+                  <div className="flex flex-col gap-4">
+                    {messages.map((m, i) => <Message key={i} {...m} />)}
+                    {busy && <Message role="assistant" content={reply} waiting={!reply} />}
+                  </div>
+                )}
+              {error && <p role="alert" className="mt-4 rounded-xl border border-cinnabar/40 bg-paper px-4 py-3 text-cinnabar">{error}</p>}
+            </div>
+          </main>
+          <Composer value={draft} onChange={setDraft} onSend={() => send()} busy={busy} inputRef={inputRef} />
+        </div>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
