@@ -19,10 +19,10 @@ export const STYLE =
 
 export const CHARACTERS = {
   show: "A loud show-off commuter laughing with mouth wide open while holding a phone in video-call mode at arm's length, other hand doing a big gesture, little sound-wave lines and sparkles around.",
-  shy: "A shy attention-seeker commuter peeking sideways out of the corner of the eyes, one earbud with tiny music notes leaking out, cheeks blushing, many cute keychains dangling from a small bag, hoping someone notices.",
+  shy: "A young woman, shy attention-seeker commuter with a short bob haircut, doing a tiny secret dance (small hip sway, one foot tapping, hands doing a little wave at chest height) while peeking sideways out of the corner of the eyes, one earbud with tiny music notes leaking out, cheeks blushing, many cute keychains dangling from a small bag, hoping someone notices.",
   slow: "A super relaxed slow commuter rummaging deep inside a tote bag for a transit card with a calm sleepy-happy smile, a little snail beside the feet, small sweat drops floating behind from impatient people offscreen.",
-  sleepy: "A dozing commuter sitting on the green subway seat, head tilting sideways as if about to lean on a shoulder, mouth slightly open with a tiny drool bubble, floating Z letters replaced by small cloud shapes.",
-  wall: "A stubborn commuter standing firmly right in front of the subway doors with arms crossed, big noise-cancelling headphones, eyes closed in total indifference, a faint glowing force-field bubble around them.",
+  sleepy: "A young woman dozing commuter with a long ponytail and a knit beanie, sitting on the green subway seat, head tilting sideways as if about to lean on a shoulder, mouth slightly open with a tiny drool bubble, floating Z letters replaced by small cloud shapes.",
+  wall: "A young woman, stubborn commuter with long straight hair and a long padded coat, standing firmly right in front of the subway doors with arms crossed, big noise-cancelling headphones, eyes closed in total indifference, a faint glowing force-field bubble around them.",
   backpack: "A commuter wearing an enormous overstuffed backpack shaped like a turtle shell, with a laptop, umbrella, tumbler and charger cable poking out, turning around clueless while the backpack swings, motion lines.",
 };
 

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나는 어떤 지하철 빌런일까?</title>
+  <meta name="claude:search" content="11개 질문에 답하면 6가지 지하철 빌런 유형 중 내 유형을 알려 주는 심리테스트예요. 지하철 노선도처럼 생긴 진행 막대를 따라 질문을 넘기고, 결과 화면에서 캐릭터 그림, 특징, 찰떡궁합과 상극 유형을 보고 결과를 복사해 단톡방에 공유해요.">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
+  <style>
+    /* VOICE: 장난스럽고 가벼운 단톡방 심리테스트
+       IDEA: 지하철 2호선 노선도와 역 안내판
+       PICTURE: 결과 캐릭터 스티커, 질문 위로 달리는 열차 진행 막대
+       COLOUR/TYPE: 흰 바탕, 2호선 초록, 손잡이 노랑 / Do Hyeon(안내판) + Gowun Dodum
+       LAYOUT: 한 칸짜리 카드, 휴대폰 세로 화면 우선 */
+    :root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#11161a);--card:light-dark(#fff,#1b2227);--ink:light-dark(#18211c,#eef3ef);--sub:light-dark(#5b665f,#a9b4ad);--line:#00a84d;--strap:#ffc233;--red:#e8473b;--rail:light-dark(#dfe5e0,#2c363c)}
+    :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+    *{box-sizing:border-box;min-width:0}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Gowun Dodum',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+    .sign{font-family:'Do Hyeon',sans-serif;letter-spacing:0}
+    .card{background:var(--card)}
+    .sub{color:var(--sub)}
+    .opt{border:2px solid var(--rail);background:var(--card);transition:border-color .15s,transform .15s}
+    .opt:hover{border-color:var(--line)}
+    .opt:focus-visible,button:focus-visible{outline:3px solid var(--strap);outline-offset:2px}
+    .slide{animation:in .35s ease both}
+    @keyframes in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+    .train{transition:left .45s cubic-bezier(.5,0,.3,1)}
+    .bob{animation:bob 1.2s ease-in-out infinite}
+    @keyframes bob{50%{transform:translateY(-6px)}}
+    @media (prefers-reduced-motion:reduce){.slide,.bob{animation:none}.train{transition:none}}
+  </style>
+</head>
+<body>
+  <div id="root"><p style="padding:40px;text-align:center">열차가 들어오고 있어요…</p></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // ========================================
+    // 📦 데이터 (CONTENT.md 그대로)
+    // ========================================
+    // 링크를 만든 뒤 공유 문구에 들어갈 주소
+    const SHARE_URL = 'https://claude.ai/artifact/LU5TMKistPuFtP8u4Dw5fF';
+
+    const TYPES = {
+      show: { name: '혼자 예능 찍는 리액션 빌런', short: '리액션 빌런', quote: '여기 지하철 아니고 내 무대인데요?', color: '#ff8a3d',
+        traits: ['이어폰 대신 마음의 스피커를 켜요. 웃음소리가 3칸 옆 칸까지 배달돼요.', '친구랑 통화하면 칸 전체가 그 친구 근황을 알게 돼요. 영상통화면 더 확실하고요.', '나쁜 뜻은 없어요. 오늘 하루가 너무 웃겼을 뿐이에요.'],
+        good: 'shy', goodWhy: '관객이 생겨요', bad: 'sleepy', badWhy: '자는데 옆에서 시끄러워요' },
+      shy: { name: '들릴락 말락 소심한 관종 빌런', short: '소심한 관종 빌런', quote: '아무도 안 봤으면 좋겠는데… 그래도 누가 봐 줬으면.', color: '#5cc8a0',
+        traits: ['노래는 이어폰 밖으로 살짝 새게 틀어요. "무슨 노래예요?" 소리를 기다리는 중이에요.', '통화할 때 "아 나 요즘 너무 바빠서~"는 꼭 한 톤 높여 말해요.', '서운한 건 직접 말 못 하고, 집에 가서 SNS 스토리에 돌려서 올려요.'],
+        good: 'show', goodWhy: '내 대신 크게 말해 줘요', bad: 'wall', badWhy: '눈길 한 번 안 줘요' },
+      slow: { name: '느긋해서 속 터지는 빌런', short: '느긋 빌런', quote: '어차피 다음 열차 또 와.', color: '#7aa6d8',
+        traits: ['개찰구 앞에 서고 나서야 가방에서 카드를 찾기 시작해요.', '환승 계단 한가운데를 산책하듯 걸어요. 뒤에 줄이 생긴 건 몰라요.', '내릴 역을 지나쳐도 "다음 역에서 내리지 뭐" 하고 평온해요.'],
+        good: 'sleepy', goodWhy: '둘 다 급할 게 없어요', bad: 'wall', badWhy: '문 앞에서 정체가 생겨요' },
+      sleepy: { name: '꾸벅꾸벅 어깨에 기대는 빌런', short: '꾸벅꾸벅 빌런', quote: '딱 한 정거장만… 눈 감고 있을게요.', color: '#9a8fd0',
+        traits: ['앉으면 3초 만에 잠들어요. 지하철 흔들림이 세상에서 제일 좋은 자장가예요.', '고개가 한 번은 왼쪽, 한 번은 오른쪽 사람 어깨로 넘어가요. 일부러 그런 거 아니에요.', '종점에서 깨어나 "여기 어디야…" 하는 게 한 달에 두 번은 있어요.'],
+        good: 'wall', goodWhy: '기댈 벽이 돼 줘요', bad: 'show', badWhy: '단잠을 깨워요' },
+      wall: { name: '문 앞 만근추 빌런', short: '문 앞 만근추 빌런', quote: '내 역은 아직 멀었지만, 이 자리는 내 거예요.', color: '#4aa3df',
+        traits: ['내릴 역이 10정거장 남아도 문 바로 앞을 지켜요. 사람들이 나를 피해 돌아서 타요.', '노이즈캔슬링을 최대로 켜고 세상과 연결을 끊어요.', '남한테 관심이 없어서, 남이 나 때문에 불편한지도 몰라요.'],
+        good: 'sleepy', goodWhy: '내가 벽이 돼 줄게요', bad: 'backpack', badWhy: '문 앞 공간을 두고 다퉈요' },
+      backpack: { name: '거북이 백팩 빌런', short: '거북이 백팩 빌런', quote: '가방이요? 제 몸의 일부인데요.', color: '#6f9b4a',
+        traits: ['노트북, 텀블러, 우산, 충전기, 간식까지 다 넣어서 가방이 거북이 등딱지만 해요.', '몸을 돌릴 때마다 뒷사람이 가방에 맞아요. 나는 뒤가 안 보여요.', '앞으로 메라는 안내 방송이 나오면 그제야 "아 맞다" 해요.'],
+        good: 'slow', goodWhy: '서로 신경을 안 써요', bad: 'wall', badWhy: '문 앞 공간을 두고 다퉈요' },
+    };
+    const ORDER = ['show', 'shy', 'slow', 'sleepy', 'wall', 'backpack'];
+
+    const QUESTIONS = [
+      { q: '다 같이 음식을 먹는데 마지막 2개가 남았다. 나는?', a: [
+        ['"이거 누가 먹을래~? 가위바위보 간다!" 판을 벌린다', 'show'], ['먹고 싶은데… 아무도 안 볼 때 슬쩍 집으려고 타이밍을 본다', 'shy'],
+        ['천천히 먹다 보니 이미 다 없어졌다', 'slow'], ['배불러서 이미 꾸벅 졸고 있다', 'sleepy']] },
+      { q: '이어폰으로 음악을 들을 때 소리는?', a: [
+        ['이어폰은 거들 뿐, 리듬 타며 흥얼거린다', 'show'], ['살짝 새어 나가게. 누가 무슨 노래인지 물어봐 줬으면', 'shy'],
+        ['노이즈캔슬링 최대. 세상과 나 사이에 벽을 친다', 'wall'], ['자장가 볼륨. 틀자마자 잠든다', 'sleepy']] },
+      { q: '상대 말투나 표정이 신경 쓰였을 때, 직접 말해 본 적 있어?', a: [
+        ['바로 말한다. 대신 웃기게 포장해서', 'show'], ['말은 못 하고, SNS에 돌려서 올린다', 'shy'],
+        ['한참 생각하다 일주일 뒤에 말한다', 'slow'], ['신경 안 쓴다. 내 할 일만 한다', 'wall']] },
+      { q: '지하철 문이 열렸다. 나는?', a: [
+        ['일단 문 바로 앞 내 자리부터 지킨다', 'wall'], ['가방 멘 채로 성큼 들어간다', 'backpack'],
+        ['사람들 다 타고 나서 천천히', 'slow'], ['빈자리 레이더를 켠다', 'sleepy']] },
+      { q: '출근길 내 가방은?', a: [
+        ['백팩 그대로 등에. 뒤는 원래 안 보인다', 'backpack'], ['앞으로 메야지 하다가 자꾸 까먹는다', 'slow'],
+        ['무릎 위에 올려 베개로 쓴다', 'sleepy'], ['키링을 주렁주렁, 누가 봐 줬으면', 'shy']] },
+      { q: '친구들 사이에서 나는?', a: [
+        ['분위기 메이커. 내가 없으면 조용하다', 'show'], ['말은 별로 없는데 SNS 스토리는 제일 많이 올린다', 'shy'],
+        ['약속 시간 단골 지각러', 'slow'], ['구석 자리에서 내 영역을 지킨다', 'wall']] },
+      { q: '긴 줄에 서 있을 때 나는?', a: [
+        ['앞사람이랑 수다 떨며 친해진다', 'show'], ['휴대폰 보다가 줄이 줄어든 걸 모른다', 'slow'],
+        ['서서도 존다', 'sleepy'], ['뒤돌아볼 때마다 가방이 뒷사람을 친다', 'backpack']] },
+      { q: '엘리베이터 문이 닫히는데 누가 뛰어온다', a: [
+        ['열림 버튼 꾹! "타세요~!" 크게 외친다', 'show'], ['누를까 말까 망설이다 문이 닫힌다', 'shy'],
+        ['버튼 앞자리는 내 거. 그냥 둔다', 'wall'], ['사실 뛰어오는 사람이 나다', 'slow']] },
+      { q: '지하철에서 졸음이 쏟아질 때', a: [
+        ['앉으면 3초 컷', 'sleepy'], ['조는 척하면서 주변 사람들을 관찰한다', 'shy'],
+        ['졸다가 역을 지나쳐도 다음 역에서 내리면 된다', 'slow'], ['서서 버틴다. 대신 손잡이 기둥은 내 차지', 'wall']] },
+      { q: '지하철에서 전화가 왔다', a: [
+        ['스피커폰, 아니면 영상통화', 'show'], ['"아 나 요즘 바빠서~" 일부러 한 톤 높여 받는다', 'shy'],
+        ['통화하면서 몸을 휙휙 돌린다. 가방도 같이 휙', 'backpack'], ['받긴 받는데 통화하다 존다', 'sleepy']] },
+      { q: '내 가방 속은?', a: [
+        ['다 들어 있다. 이사 가는 줄 안다', 'backpack'], ['거의 비어 있다. 몸이 가벼워야 문 앞을 지킨다', 'wall'],
+        ['간식이 잔뜩. 꺼내서 나눠 준다', 'show'], ['뭐가 있는지 찾는 데 5분', 'slow']] },
+    ];
+
+    // 유형마다 받을 수 있는 최고 점수 (선택지가 나온 질문 수)
+    const MAX = ORDER.reduce((m, t) => ({ ...m, [t]: QUESTIONS.filter(x => x.a.some(o => o[1] === t)).length }), {});
+
+    // 받은 점수 ÷ 최고 점수가 가장 높은 유형. 같으면 마지막에 고른 쪽에 가까운 유형
+    function judge(picks) {
+      const score = Object.fromEntries(ORDER.map(t => [t, 0]));
+      picks.forEach(t => score[t]++);
+      const pct = Object.fromEntries(ORDER.map(t => [t, Math.round(score[t] / MAX[t] * 100)]));
+      const last = [...picks].reverse();
+      const best = [...ORDER].sort((a, b) => pct[b] - pct[a] || last.indexOf(a) - last.indexOf(b))[0];
+      return { best, pct };
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ children, variant = 'primary', className = '', ...p }) {
+      const v = {
+        primary: 'text-white', secondary: 'opt', ghost: 'sub underline underline-offset-4',
+      }[variant];
+      const style = variant === 'primary' ? { background: 'var(--line)' } : undefined;
+      return <button style={style} className={`sign min-h-[48px] px-6 rounded-full text-lg active:scale-95 transition ${v} ${className}`} {...p}>{children}</button>;
+    }
+
+    function Sticker({ id, size = 'w-full' }) {
+      return <img src={`images/${id}.jpg`} alt={TYPES[id].name} className={`${size} aspect-square rounded-2xl object-cover`} />;
+    }
+
+    // 노선도 모양 진행 막대: 역 11개 위로 열차가 달려요
+    function LineProgress({ step, total }) {
+      const pos = total === 1 ? 0 : step / (total - 1) * 100;
+      return (
+        <div className="relative h-10 mx-3" aria-label={`${total}개 중 ${step + 1}번째 질문`} role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={total}>
+          <div className="absolute left-0 right-0 top-[18px] h-[6px] rounded-full" style={{ background: 'var(--rail)' }} />
+          <div className="absolute left-0 top-[18px] h-[6px] rounded-full train" style={{ width: `${pos}%`, background: 'var(--line)' }} />
+          {Array.from({ length: total }).map((_, i) => (
+            <div key={i} className="absolute top-[13px] w-4 h-4 -ml-2 rounded-full border-[3px]"
+              style={{ left: `${i / (total - 1) * 100}%`, borderColor: i <= step ? 'var(--line)' : 'var(--rail)', background: 'var(--card)' }} />
+          ))}
+          <div className="absolute -top-1 -ml-4 text-2xl train" style={{ left: `${pos}%` }} aria-hidden="true">🚇</div>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Layout
+    // ========================================
+    function Shell({ children }) {
+      return (
+        <main className="min-h-screen flex flex-col items-center px-4 py-6 sm:py-10">
+          <div className="w-full max-w-md">{children}</div>
+          <p className="sub text-[13px] mt-8 text-center">재미로 보는 테스트예요. 진짜 빌런은 아니에요 🙏</p>
+        </main>
+      );
+    }
+
+    // ========================================
+    // 📄 Pages
+    // ========================================
+    function Start({ onStart }) {
+      return (
+        <section className="slide">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-white sign" style={{ background: 'var(--line)' }}>
+            <span className="w-5 h-5 rounded-full bg-white grid place-items-center text-[13px]" style={{ color: 'var(--line)' }}>2</span>
+            빌런역 방면
+          </div>
+          <h1 className="sign text-[44px] leading-[1.05] mt-4" style={{ textWrap: 'balance' }}>나는 어떤 유형의<br />지하철 빌런일까?</h1>
+          <p className="sub mt-3">질문 {QUESTIONS.length}개에 솔직하게 답하면, 출근길 당신의 정체를 알려 드려요.</p>
+          <div className="grid grid-cols-3 gap-2 mt-6">
+            {ORDER.map((id, i) => (
+              <div key={id} className="relative">
+                <Sticker id={id} />
+                <span className="absolute inset-0 grid place-items-center text-4xl sign text-white rounded-2xl" style={{ background: 'rgba(20,30,25,.45)' }}>?</span>
+              </div>
+            ))}
+          </div>
+          <Button className="w-full mt-6 text-xl" onClick={onStart}>탑승하기</Button>
+          <p className="sub text-sm mt-3 text-center">약 1분 · 결과 유형 6가지</p>
+        </section>
+      );
+    }
+
+    function Quiz({ onDone }) {
+      const [step, setStep] = useState(0);
+      const [picks, setPicks] = useState([]);
+      const q = QUESTIONS[step];
+      const choose = (t) => {
+        const next = [...picks.slice(0, step), t];
+        if (step + 1 === QUESTIONS.length) return onDone(next);
+        setPicks(next); setStep(step + 1);
+      };
+      return (
+        <section>
+          <LineProgress step={step} total={QUESTIONS.length} />
+          <div className="flex justify-between items-center mt-2 sub text-sm">
+            <button className="min-h-[44px] px-1 disabled:opacity-0" disabled={step === 0} onClick={() => setStep(step - 1)}>← 이전 역</button>
+            <span className="sign text-base">{step + 1} / {QUESTIONS.length}</span>
+          </div>
+          <div key={step} className="slide">
+            <h2 className="sign text-[28px] leading-tight mt-3 mb-5" style={{ textWrap: 'balance' }}>Q{step + 1}. {q.q}</h2>
+            <div className="flex flex-col gap-3">
+              {q.a.map(([text, t], i) => (
+                <button key={i} onClick={() => choose(t)}
+                  className={`opt text-left rounded-2xl px-4 py-4 min-h-[56px] text-[16px] ${picks[step] === t ? 'ring-2 ring-[var(--line)]' : ''}`}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function Loading() {
+      return (
+        <section className="slide text-center py-24">
+          <div className="text-6xl bob">🚇</div>
+          <p className="sign text-2xl mt-6">이번 역은… 당신의 정체역입니다</p>
+          <p className="sub mt-2">내리실 문은 결과 쪽입니다</p>
+        </section>
+      );
+    }
+
+    function Result({ result, onRetry, onPeek }) {
+      const { best, pct } = result;
+      const T = TYPES[best];
+      const [copied, setCopied] = useState('');
+
+      const shareText = [
+        `🚇 나는 어떤 지하철 빌런일까?`,
+        `결과: 「${T.name}」`,
+        `"${T.quote}"`,
+        ...T.traits.map(x => `· ${x}`),
+        `💚 찰떡궁합: ${TYPES[T.good].short}`,
+        `⚡ 상극: ${TYPES[T.bad].short}`,
+        SHARE_URL ? `\n너도 해 봐 👉 ${SHARE_URL}` : '',
+      ].filter(Boolean).join('\n');
+
+      const copy = async () => {
+        try { await navigator.clipboard.writeText(shareText); }
+        catch {
+          const ta = document.createElement('textarea'); ta.value = shareText; document.body.appendChild(ta);
+          ta.select(); const ok = document.execCommand('copy'); ta.remove();
+          if (!ok) { setCopied('fail'); return; }
+        }
+        setCopied('ok'); setTimeout(() => setCopied(''), 2500);
+      };
+
+      const Pair = ({ id, label, why, tone }) => (
+        <button onClick={() => onPeek(id)} className="opt rounded-2xl p-3 text-left flex flex-col gap-2">
+          <span className="sign text-sm" style={{ color: tone }}>{label}</span>
+          <Sticker id={id} />
+          <span className="sign text-[17px] leading-tight">{TYPES[id].short}</span>
+          <span className="sub text-[13px] leading-snug">{why}</span>
+        </button>
+      );
+
+      return (
+        <section className="slide">
+          <div className="card rounded-3xl overflow-hidden shadow-sm">
+            <div className="px-5 py-3 text-white sign flex justify-between" style={{ background: T.color }}>
+              <span>이번 역은</span><span>{pct[best]}% 일치</span>
+            </div>
+            <div className="p-5">
+              <Sticker id={best} />
+              <p className="sub mt-4">당신은</p>
+              <h2 className="sign text-[34px] leading-[1.1]" style={{ textWrap: 'balance' }}>{T.name}</h2>
+              <p className="mt-2 text-lg">"{T.quote}"</p>
+              <ul className="mt-4 flex flex-col gap-2">
+                {T.traits.map((x, i) => (
+                  <li key={i} className="flex gap-3"><span className="sign shrink-0 w-6 h-6 rounded-full grid place-items-center text-white text-sm" style={{ background: 'var(--line)' }}>{i + 1}</span><span>{x}</span></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            <Pair id={T.good} label="💚 찰떡궁합" why={T.goodWhy} tone="var(--line)" />
+            <Pair id={T.bad} label="⚡ 상극" why={T.badWhy} tone="var(--red)" />
+          </div>
+
+          <div className="card rounded-3xl p-5 mt-4">
+            <h3 className="sign text-xl mb-3">내 안의 빌런 지수</h3>
+            {[...ORDER].sort((a, b) => pct[b] - pct[a]).map(id => (
+              <div key={id} className="mb-2">
+                <div className="flex justify-between text-sm"><span>{TYPES[id].short}</span><span className="sign">{pct[id]}%</span></div>
+                <div className="h-2 rounded-full" style={{ background: 'var(--rail)' }}>
+                  <div className="h-2 rounded-full" style={{ width: `${pct[id]}%`, background: id === best ? T.color : 'var(--sub)' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Button className="w-full mt-5 text-xl" onClick={copy}>{copied === 'ok' ? '복사됐어요! 단톡방에 붙여 넣어요' : '결과 공유하기 (복사)'}</Button>
+          {copied === 'fail' && (
+            <div className="mt-3">
+              <p className="text-sm mb-2" style={{ color: 'var(--red)' }}>이 화면에서는 자동 복사가 막혔어요. 아래 글을 길게 눌러 복사하거나 화면을 캡처해 주세요.</p>
+              <textarea readOnly value={shareText} rows={9} onFocus={e => e.target.select()}
+                className="w-full rounded-2xl p-3 text-[16px] opt" />
+            </div>
+          )}
+          <Button variant="secondary" className="w-full mt-3" onClick={onRetry}>처음부터 다시 타기</Button>
+        </section>
+      );
+    }
+
+    function Peek({ id, onBack }) {
+      const T = TYPES[id];
+      return (
+        <section className="slide">
+          <button className="sub min-h-[44px]" onClick={onBack}>← 내 결과로 돌아가기</button>
+          <div className="card rounded-3xl p-5 mt-2">
+            <Sticker id={id} />
+            <h2 className="sign text-[30px] leading-tight mt-4">{T.name}</h2>
+            <p className="mt-1">"{T.quote}"</p>
+            <ul className="mt-3 list-disc pl-5 flex flex-col gap-1">{T.traits.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          </div>
+        </section>
+      );
+    }
+
+    // ========================================
+    // 🚀 App
+    // ========================================
+    function App() {
+      const [view, setView] = useState('start');
+      const [result, setResult] = useState(null);
+      const [peek, setPeek] = useState(null);
+      const top = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const done = (picks) => {
+        setResult(judge(picks)); setView('loading'); top();
+        setTimeout(() => setView('result'), 1400);
+      };
+
+      return (
+        <Shell>
+          {view === 'start' && <Start onStart={() => setView('quiz')} />}
+          {view === 'quiz' && <Quiz onDone={done} />}
+          {view === 'loading' && <Loading />}
+          {view === 'result' && !peek && <Result result={result} onRetry={() => { setResult(null); setView('start'); top(); }} onPeek={(id) => { setPeek(id); top(); }} />}
+          {view === 'result' && peek && <Peek id={peek} onBack={() => { setPeek(null); top(); }} />}
+        </Shell>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
