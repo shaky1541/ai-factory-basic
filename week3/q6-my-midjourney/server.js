@@ -92,20 +92,27 @@ app.post('/api/imagine', async (req, res) => {
   busy = true;
   const fullPrompt = picked ? `${prompt.trim()}, ${picked.text}` : prompt.trim();
   try {
-    const falRes = await fetch(`https://fal.run/${MODEL}`, {
-      method: 'POST',
-      headers: { Authorization: `Key ${FAL_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: fullPrompt, num_images: 1, aspect_ratio: ratio, output_format: 'jpeg' }),
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (!falRes.ok) {
-      console.error(`fal 오류 ${falRes.status}: ${(await falRes.text()).slice(0, 300)}`);
+    // nano-banana 는 가끔 그림 대신 글로만 답한다(422) → 그림을 분명히 요청하고 최대 3번 시도
+    let url = '';
+    for (let attempt = 1; attempt <= 3 && !url; attempt++) {
+      const falRes = await fetch(`https://fal.run/${MODEL}`, {
+        method: 'POST',
+        headers: { Authorization: `Key ${FAL_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: `Generate an image (no text reply): ${fullPrompt}`,
+          num_images: 1, aspect_ratio: ratio, output_format: 'jpeg',
+        }),
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (falRes.ok) {
+        url = (await falRes.json()).images?.[0]?.url || '';
+        continue;
+      }
+      console.error(`fal 오류 ${falRes.status} (시도 ${attempt}): ${(await falRes.text()).slice(0, 120)}`);
       if (falRes.status === 401 || falRes.status === 403) return fail(502, 'fal 키가 맞지 않거나 잔액이 부족해요.');
-      if (falRes.status === 422) return fail(502, 'AI가 이 프롬프트로는 그림을 만들지 못했어요. 문장을 바꿔 보세요.');
-      return fail(502, '그림을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      if (falRes.status !== 422) return fail(502, '그림을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
-    const url = (await falRes.json()).images?.[0]?.url;
-    if (!url) return fail(502, 'AI가 그림을 돌려주지 않았어요. 문장을 바꿔 보세요.');
+    if (!url) return fail(502, 'AI가 세 번 시도했지만 그림을 만들지 못했어요. 문장을 조금 바꿔 보세요.');
 
     const imgRes = await fetch(url, { signal: AbortSignal.timeout(30_000) });
     if (!imgRes.ok) throw new Error(`그림 내려받기 실패 (${imgRes.status})`);
