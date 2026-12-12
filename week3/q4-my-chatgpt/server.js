@@ -1,6 +1,6 @@
 // ========================================
 // 별빛 점성관 – 백엔드 (Express, 단일 파일)
-// 화면(index.html) → 내 서버(POST /api/chat) → AI API(Gemini)
+// 화면(index.html) → 내 서버(POST /api/chat) → AI API(OpenAI)
 // API 키는 이 파일에서만 읽는다. 브라우저로는 절대 보내지 않는다.
 // ========================================
 
@@ -106,27 +106,13 @@ function readKey(name) {
   return '';
 }
 
-// GEMINI_API_KEY를 쓴다. 아직 없으면 임시로 fal.ai 키를 쓴다 (둘 다 같은 형식으로 부를 수 있다).
-function pickProvider() {
-  const gemini = readKey('GEMINI_API_KEY');
-  if (gemini) {
-    return {
-      name: 'Gemini',
-      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-      auth: `Bearer ${gemini}`,
-      body: { model: readKey('CHAT_MODEL') || 'gemini-3.8-flash', max_tokens: 4000 },
-    };
-  }
-  const fal = readKey('FAL_KEY');
-  if (fal) {
-    return {
-      name: 'fal.ai (임시)',
-      url: 'https://fal.run/openrouter/router/openai/v1/chat/completions',
-      auth: `Key ${fal}`,
-      body: { model: 'anthropic/claude-haiku-5.5', max_tokens: 2000 },
-    };
-  }
-  return null;
+// OPENAI_API_KEY 는 서버만 읽는다. 키 값은 화면 응답에도, 로그에도 내보내지 않는다.
+const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
+const OPENAI_MODEL = readKey('OPENAI_MODEL') || 'gpt-6-luna'; // 가장 저렴한 GPT-6 모델
+
+// 오류를 로그에 남길 때 키처럼 보이는 글자는 가린다 (OpenAI 오류 문구에 키 일부가 들어 있을 수 있다)
+function hideSecrets(text) {
+  return String(text).replace(/\b(sk-|sess-|key-)[A-Za-z0-9_*.\-]{4,}/g, '$1***');
 }
 
 // ── In-memory data stores ────────────────────
@@ -137,8 +123,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // ── API routes: GET ──────────────────────────
 app.get('/api/status', (_req, res) => {
-  const p = pickProvider();
-  res.json({ success: true, data: { ready: Boolean(p), provider: p?.name || null, model: p?.body.model || null } });
+  res.json({ success: true, data: { ready: Boolean(readKey('OPENAI_API_KEY')), provider: 'OpenAI', model: OPENAI_MODEL } });
 });
 
 // 오늘의 운세 카드: GET /api/fortune?sign=leo
@@ -162,9 +147,9 @@ app.post('/api/chat', async (req, res) => {
     return res.status(400).json({ success: false, message: `한 번에 ${MAX_CHARS}자까지만 보낼 수 있어요.` });
   }
 
-  const provider = pickProvider();
-  if (!provider) {
-    return res.status(503).json({ success: false, message: '서버에 API 키가 없어요. .env 파일에 GEMINI_API_KEY를 넣어 주세요.' });
+  const apiKey = readKey('OPENAI_API_KEY');
+  if (!apiKey) {
+    return res.status(503).json({ success: false, message: '서버에 API 키가 없어요. .env 파일에 OPENAI_API_KEY를 넣어 주세요.' });
   }
 
   const now = Date.now();
@@ -186,19 +171,26 @@ app.post('/api/chat', async (req, res) => {
   const send = obj => res.write(JSON.stringify(obj) + '\n');
 
   try {
-    const ai = await fetch(provider.url, {
+    const ai = await fetch(OPENAI_URL, {
       method: 'POST',
-      headers: { Authorization: provider.auth, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...provider.body, messages: [system, ...history], stream: true }),
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: OPENAI_MODEL, messages: [system, ...history], max_completion_tokens: 2000, stream: true }),
       signal: ctrl.signal,
     });
     if (!ai.ok) {
-      console.error(`${provider.name} 오류 ${ai.status}: ${(await ai.text()).slice(0, 300)}`);
-      const message = ai.status === 400 || ai.status === 401 || ai.status === 403
-        ? `${provider.name} API 키가 올바르지 않거나 권한이 없어요.`
-        : ai.status === 429 || ai.status === 402
-          ? `${provider.name} 사용 한도를 넘었어요. 잠시 후 다시 시도해 주세요.`
-          : 'AI가 답하지 못했어요. 잠시 후 다시 시도해 주세요.';
+      // 오류 내용 중 종류(code)만 꺼내 남긴다. 원문 전체는 남기지 않는다.
+      const detail = await ai.json().catch(() => ({}));
+      const code = detail.error?.code || detail.error?.type || '';
+      console.error(`OpenAI 오류 ${ai.status} ${hideSecrets(code)}`);
+      const message = ai.status === 401 || ai.status === 403
+        ? 'OpenAI API 키가 올바르지 않거나 권한이 없어요. .env 의 OPENAI_API_KEY를 확인해 주세요.'
+        : code === 'insufficient_quota'
+          ? 'OpenAI 크레딧이 부족해요. platform.openai.com 에서 잔액을 확인해 주세요.'
+          : ai.status === 429
+            ? '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
+            : ai.status === 404 || code === 'model_not_found'
+              ? `이 키로는 ${OPENAI_MODEL} 모델을 쓸 수 없어요.`
+              : 'AI가 답하지 못했어요. 잠시 후 다시 시도해 주세요.';
       return res.status(502).json({ success: false, message });
     }
 
@@ -226,7 +218,7 @@ app.post('/api/chat', async (req, res) => {
     res.end();
   } catch (err) {
     if (res.destroyed) return; // 사용자가 먼저 나간 경우
-    console.error('chat 오류:', err.message);
+    console.error('chat 오류:', hideSecrets(err.message));
     const message = ctrl.signal.aborted ? '답이 너무 오래 걸려요. 다시 시도해 주세요.' : 'AI와 연결이 끊겼어요. 다시 시도해 주세요.';
     if (res.headersSent) { send({ error: message }); res.end(); }
     else res.status(502).json({ success: false, message });
@@ -242,7 +234,7 @@ app.get('/images/liriel.jpg', (_req, res) => res.sendFile(path.join(__dirname, '
 // ── Error handler ────────────────────────────
 app.use((err, _req, res, _next) => {
   const status = err.status || 500;
-  if (status >= 500) console.error(err);
+  if (status >= 500) console.error('서버 오류:', hideSecrets(err.message));
   res.status(status).json({ success: false, message: status < 500 ? '요청 형식이 올바르지 않아요.' : '서버에 문제가 생겼어요.' });
 });
 
@@ -251,8 +243,8 @@ app.use((err, _req, res, _next) => {
 // 'localhost'가 IPv4(127.0.0.1)·IPv6(::1) 어느 쪽으로 풀려도 접속되게 둘 다 연다.
 if (require.main === module) {
   app.listen(PORT, '127.0.0.1', () => {
-    const p = pickProvider();
-    console.log(`별빛 점성관 문 열었어요: http://localhost:${PORT}  (${p ? `${p.name} / ${p.body.model}` : 'API 키 없음'})`);
+    const ready = Boolean(readKey('OPENAI_API_KEY'));
+    console.log(`별빛 점성관 문 열었어요: http://localhost:${PORT}  (OpenAI / ${OPENAI_MODEL} / 키 ${ready ? '있음' : '없음'})`);
   });
   app.listen(PORT, '::1').on('error', () => { /* IPv6가 없는 컴퓨터면 넘어간다 */ });
 }
