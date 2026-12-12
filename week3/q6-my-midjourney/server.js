@@ -1,5 +1,5 @@
 // ========================================
-// 꿈 출력소 – 나만의 미드저니 서버 (Express, 단일 파일)
+// 꿈 미술관 – 나만의 미드저니 서버 (Express, 단일 파일)
 // ----------------------------------------
 // 화면(index.html) → 이 서버 → fal.ai 순서로 부른다.
 // FAL_KEY 는 이 서버만 읽고, 화면에는 절대 보내지 않는다.
@@ -144,7 +144,7 @@ app.use((err, _req, res, _next) => {
 // 127.0.0.1 로만 연다 → 같은 와이파이의 다른 사람이 내 요금으로 못 만들게
 if (require.main === module) {
   app.listen(PORT, '127.0.0.1', () => {
-    console.log(`꿈 출력소: http://localhost:${PORT}`);
+    console.log(`꿈 미술관: http://localhost:${PORT}`);
     console.log(FAL_KEY ? `AI 모델: ${MODEL}` : 'FAL_KEY 없음 → 그림을 만들 수 없어요');
   });
 }

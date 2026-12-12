@@ -2,7 +2,7 @@
   "name": "my-midjourney",
   "version": "1.0.0",
   "private": true,
-  "description": "꿈 출력소 - 꿈에서 본 장면을 출력하는 나만의 미드저니 (fal.ai nano-banana)",
+  "description": "꿈 미술관 - 꿈에서 본 장면을 그림으로 거는 나만의 미드저니 (fal.ai nano-banana)",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },

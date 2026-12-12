@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>꿈 출력소</title>
+  <title>꿈 미술관</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23ff5a3c'/%3E%3Cpath d='M25 9a12 12 0 1 0 6 17A10 10 0 0 1 25 9z' fill='%23fff4e6'/%3E%3C/svg%3E">
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -121,7 +121,7 @@
             <div className="liquid absolute -inset-x-1/2 top-1/2 h-full bg-safe/50 rounded-[45%]" />
             <div className="relative h-full flex flex-col justify-between p-4">
               <p className="text-sm line-clamp-3">{prompt}</p>
-              <p className="font-bold">현상 중 <span className="tabular-nums" aria-hidden="true">{sec}초</span></p>
+              <p className="font-bold">그리는 중 <span className="tabular-nums" aria-hidden="true">{sec}초</span></p>
             </div>
           </div>
         </div>
@@ -155,14 +155,14 @@
               <img src={item.image} alt={item.prompt} className="w-full max-h-[84vh] object-contain" />
             </div>
             <div className="flex-1 p-5 md:pl-1 flex flex-col gap-4">
-              <p className="text-sm text-ink/70">{item.no}번 사진, {new Date(item.createdAt).toLocaleDateString('ko-KR')}</p>
+              <p className="text-sm text-ink/70">{item.no}번 그림, {new Date(item.createdAt).toLocaleDateString('ko-KR')}</p>
               <p className="font-title text-xl leading-relaxed">{item.prompt}</p>
               {item.style && (
                 <p className="text-sm leading-relaxed text-ink/80"><b>{item.styleLabel}</b><br />{item.fullPrompt.slice(item.prompt.length + 2)}</p>
               )}
               <div className="mt-auto grid grid-cols-2 gap-2 text-center">
                 <Button className="col-span-2" onClick={() => { onReuse(item); ref.current.close(); }}>이 프롬프트 다시 쓰기</Button>
-                <a href={item.image} download={`꿈출력소-${item.no}.jpg`} className="col-span-2 rounded-md border border-ink/30 px-4 py-2.5 hover:bg-ink/5">그림 저장</a>
+                <a href={item.image} download={`꿈미술관-${item.no}.jpg`} className="col-span-2 rounded-md border border-ink/30 px-4 py-2.5 hover:bg-ink/5">그림 저장</a>
                 <button type="button" className="rounded-md border border-ink/30 py-2.5 hover:bg-ink/5" onClick={() => onMove(-1)}>이전</button>
                 <button type="button" className="rounded-md border border-ink/30 py-2.5 hover:bg-ink/5" onClick={() => onMove(1)}>다음</button>
                 <button type="button" className="col-span-2 py-2.5 underline" onClick={() => ref.current.close()}>닫기</button>
@@ -230,8 +230,8 @@
             <header className="flex items-center gap-4 mb-6">
               <Logo />
               <div>
-                <h1 className="font-title font-bold text-3xl leading-tight">꿈 출력소</h1>
-                <p className="text-sm text-paper/80">꿈에서 본 장면을 출력해 드려요</p>
+                <h1 className="font-title font-bold text-3xl leading-tight">꿈 미술관</h1>
+                <p className="text-sm text-paper/80">꿈에서 본 장면을 그림으로 걸어 드려요</p>
               </div>
             </header>
 
@@ -264,7 +264,7 @@
               </fieldset>
 
               <Button type="submit" disabled={!!making || !prompt.trim()} className="w-full !py-4 text-lg">
-                {making ? '현상하는 중…' : 'Imagine'}
+                {making ? '그리는 중…' : 'Imagine'}
               </Button>
               {error && <p role="alert" className="bg-paper text-[#8f1f1a] font-medium rounded-md p-3 text-sm">{error}</p>}
             </form>
@@ -272,11 +272,11 @@
 
           <main ref={sheetRef} className="mt-10 lg:mt-0 scroll-mt-4">
             <div className="flex items-baseline justify-between mb-4">
-              <h2 className="font-title font-bold text-2xl">출력한 꿈</h2>
+              <h2 className="font-title font-bold text-2xl">전시 중인 꿈</h2>
               {gallery && <p className="tabular-nums text-edge">{gallery.length}장</p>}
             </div>
             {gallery && gallery.length === 0 && !making ? (
-              <div className="film"><p className="bg-[#5a1512] py-24 px-6 text-center">아직 빈 필름이에요. 장면을 적고 Imagine을 눌러 첫 장면을 출력해 보세요.</p></div>
+              <div className="film"><p className="bg-[#5a1512] py-24 px-6 text-center">아직 빈 전시실이에요. 장면을 적고 Imagine을 눌러 첫 그림을 걸어 보세요.</p></div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-y-3">
                 {making && <Developing prompt={making} />}
