@@ -201,9 +201,11 @@ app.use((err, _req, res, _next) => {
 // ── Startup & export ─────────────────────────
 // 127.0.0.1: 내 컴퓨터에서만 접속된다 (남이 내 요금으로 쓰지 못하게)
 if (require.main === module) {
+  // 'localhost'가 IPv4(127.0.0.1)·IPv6(::1) 어느 쪽으로 풀려도 접속되게 둘 다 연다
   app.listen(PORT, '127.0.0.1', () => {
     const p = pickProvider();
     console.log(`옥분신당 문 열었다: http://localhost:${PORT}  (${p ? `${p.name} / ${p.body.model}` : 'API 키 없음'})`);
   });
+  app.listen(PORT, '::1').on('error', () => { /* IPv6가 없는 컴퓨터면 넘어간다 */ });
 }
 module.exports = app;
