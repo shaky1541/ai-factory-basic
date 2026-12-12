@@ -1,5 +1,5 @@
 // ========================================
-// 몽상현상소 – 나만의 미드저니 서버 (Express, 단일 파일)
+// 꿈 출력소 – 나만의 미드저니 서버 (Express, 단일 파일)
 // ----------------------------------------
 // 화면(index.html) → 이 서버 → fal.ai 순서로 부른다.
 // FAL_KEY 는 이 서버만 읽고, 화면에는 절대 보내지 않는다.
@@ -24,10 +24,10 @@ const RATIOS = ['1:1', '3:4', '16:9'];
 
 // 스타일 버튼: label 은 버튼 글자, text 는 프롬프트 뒤에 붙는 문구
 const STYLES = [
+  { id: 'oil', label: '유화', text: '두꺼운 붓 터치가 살아 있는 유화, 캔버스 질감과 깊고 풍부한 색감' },
   { id: 'watercolor', label: '수채화', text: '맑게 번지는 수채화, 종이 결과 물 자국이 보이는 부드러운 색감' },
-  { id: 'pixel', label: '픽셀 아트', text: '16비트 픽셀 아트, 또렷한 픽셀과 제한된 색상 팔레트' },
-  { id: 'anime3d', label: '3D 애니메이션', text: '따뜻한 조명의 3D 애니메이션 영화 장면, 둥글고 귀여운 형태' },
-  { id: 'sketch', label: '흑백 스케치', text: '흑백 연필 스케치, 거친 선과 섬세한 명암' },
+  { id: 'picasso', label: '피카소', text: '피카소풍 입체파 회화, 여러 시점에서 본 얼굴과 사물을 조각내어 겹친 대담한 색면과 굵은 윤곽선' },
+  { id: 'sketch', label: '스케치', text: '연필 스케치, 거친 선과 섬세한 명암' },
   { id: 'najeon', label: '나전칠기', text: '검은 옻칠 바탕에 자개 조각을 이어 붙인 한국 전통 나전칠기, 무지갯빛 자개 광택' },
   { id: 'minhwa', label: '민화', text: '조선 시대 민화풍, 한지 위 오방색 채색과 해학적인 표현' },
   { id: 'hanji', label: '한지 인형', text: '겹겹이 찢어 붙인 한지로 만든 종이 인형 디오라마, 한지 섬유 질감' },
@@ -144,7 +144,7 @@ app.use((err, _req, res, _next) => {
 // 127.0.0.1 로만 연다 → 같은 와이파이의 다른 사람이 내 요금으로 못 만들게
 if (require.main === module) {
   app.listen(PORT, '127.0.0.1', () => {
-    console.log(`몽상현상소: http://localhost:${PORT}`);
+    console.log(`꿈 출력소: http://localhost:${PORT}`);
     console.log(FAL_KEY ? `AI 모델: ${MODEL}` : 'FAL_KEY 없음 → 그림을 만들 수 없어요');
   });
 }
