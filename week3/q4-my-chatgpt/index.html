@@ -3,90 +3,167 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>옥분신당</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b3261e'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff5e1'%3E%EC%98%A5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Song+Myung&display=swap">
+  <title>별빛 점성관</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%2314123a'/%3E%3Cpath d='M16 5l2.6 8.4L27 16l-8.4 2.6L16 27l-2.6-8.4L5 16l8.4-2.6z' fill='%23e8c36a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
   <script>
     tailwind.config = { theme: { extend: {
-      colors: { hanji: '#f3ead7', paper: '#fffaf0', ink: '#2a211b', dancheong: '#174b43', cinnabar: '#b3261e', gold: '#dba53a', smoke: '#75695c' },
-      fontFamily: { sans: ['"Gowun Dodum"', 'sans-serif'], title: ['"Song Myung"', 'serif'] },
+      colors: { night: '#0b0a24', dusk: '#17153f', veil: '#221e57', moon: '#ece8ff', mist: '#a7a2d1', gold: '#e8c36a', lilac: '#b9a7ff' },
+      fontFamily: { sans: ['"Gowun Dodum"', 'sans-serif'], title: ['"Gowun Batang"', 'serif'] },
     } } };
   </script>
   <style>
     body { word-break: keep-all; overflow-wrap: anywhere; }
-    /* 색동 띠 (오방색) */
-    .saekdong { background: repeating-linear-gradient(90deg, #b3261e 0 28px, #dba53a 28px 56px, #fffaf0 56px 84px, #1f6f8b 84px 112px, #2a211b 112px 140px); }
-    @keyframes ring { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
-    .ringing { animation: ring .5s ease-in-out infinite; transform-origin: 50% 8%; }
-    @media (prefers-reduced-motion: reduce) { .ringing { animation: none; } }
+    /* 밤하늘: 보랏빛 성운 + 반짝이는 별 두 겹 */
+    .sky { background: radial-gradient(ellipse at 20% 0%, #3a2a7a55, transparent 55%), radial-gradient(ellipse at 90% 100%, #1d3f8a44, transparent 50%), #0b0a24; }
+    .stars, .stars2 { position: fixed; inset: 0; pointer-events: none; }
+    .stars { background-image:
+      radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 33% 72%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 58% 28%, #fff, transparent), radial-gradient(1px 1px at 78% 62%, #fff, transparent),
+      radial-gradient(1px 1px at 91% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 86%, #fff, transparent),
+      radial-gradient(1px 1px at 46% 94%, #fff, transparent), radial-gradient(1px 1px at 67% 8%, #fff, transparent);
+      background-size: 420px 420px; animation: twinkle 4s ease-in-out infinite; }
+    .stars2 { background-image:
+      radial-gradient(1px 1px at 22% 42%, #e8c36a, transparent), radial-gradient(1px 1px at 72% 36%, #b9a7ff, transparent),
+      radial-gradient(1.5px 1.5px at 44% 58%, #fff, transparent), radial-gradient(1px 1px at 88% 84%, #fff, transparent);
+      background-size: 300px 300px; animation: twinkle 6s ease-in-out infinite reverse; }
+    @keyframes twinkle { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+    @keyframes orb { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+    .orb span { animation: orb 1.2s ease-in-out infinite; }
+    .orb span:nth-child(2) { animation-delay: .2s; } .orb span:nth-child(3) { animation-delay: .4s; }
+    .halo { box-shadow: 0 0 0 2px #e8c36a, 0 0 32px 4px #b9a7ff66; }
+    @media (prefers-reduced-motion: reduce) { .stars, .stars2, .orb span { animation: none; } }
   </style>
 </head>
-<body class="bg-hanji text-ink font-sans">
-  <div id="root"></div>
+<body class="sky text-moon font-sans">
+  <div class="stars" aria-hidden="true"></div>
+  <div class="stars2" aria-hidden="true"></div>
+  <div id="root" class="relative"></div>
   <script type="text/babel">
     // ========================================
     // React Hooks & 설정
     // ========================================
     const { useState, useEffect, useRef } = React;
     const API_BASE_URL = '/api';
-    const STORAGE_KEY = 'okbun-chat-v1';
-    const SUGGESTIONS = [
-      '할매, 오늘 저녁 뭐 먹을까?',
-      '할 일은 많은데 하기가 싫어',
-      '와이파이가 자꾸 끊기는데 왜 그래?',
-    ];
+    const STORAGE_KEY = 'liriel-chat-v1';
+    const AVATAR = '/images/liriel.jpg';
 
-    function loadMessages() {
+    // 별자리 (끝 날짜 기준: [월, 일]까지)
+    const SIGNS = [
+      { id: 'capricorn', name: '염소자리', mark: '♑', range: '12.22 ~ 1.19', end: [1, 19] },
+      { id: 'aquarius', name: '물병자리', mark: '♒', range: '1.20 ~ 2.18', end: [2, 18] },
+      { id: 'pisces', name: '물고기자리', mark: '♓', range: '2.19 ~ 3.20', end: [3, 20] },
+      { id: 'aries', name: '양자리', mark: '♈', range: '3.21 ~ 4.19', end: [4, 19] },
+      { id: 'taurus', name: '황소자리', mark: '♉', range: '4.20 ~ 5.20', end: [5, 20] },
+      { id: 'gemini', name: '쌍둥이자리', mark: '♊', range: '5.21 ~ 6.21', end: [6, 21] },
+      { id: 'cancer', name: '게자리', mark: '♋', range: '6.22 ~ 7.22', end: [7, 22] },
+      { id: 'leo', name: '사자자리', mark: '♌', range: '7.23 ~ 8.22', end: [8, 22] },
+      { id: 'virgo', name: '처녀자리', mark: '♍', range: '8.23 ~ 9.23', end: [9, 23] },
+      { id: 'libra', name: '천칭자리', mark: '♎', range: '9.24 ~ 10.22', end: [10, 22] },
+      { id: 'scorpio', name: '전갈자리', mark: '♏', range: '10.23 ~ 11.22', end: [11, 22] },
+      { id: 'sagittarius', name: '사수자리', mark: '♐', range: '11.23 ~ 12.21', end: [12, 21] },
+    ];
+    const signById = id => SIGNS.find(s => s.id === id);
+    function signFromBirthday(month, day) {
+      return SIGNS.find(s => month < s.end[0] || (month === s.end[0] && day <= s.end[1])) || SIGNS[0];
+    }
+
+    const SUGGESTIONS = ['오늘 뭘 하면 좋을까요?', '오늘 피해야 할 건 뭐예요?', '오늘 저녁 메뉴도 별님께 물어봐 줘'];
+
+    function todayKST() {
+      return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+    }
+
+    // 날짜가 바뀌면 새 운세로 새 대화를 시작한다
+    function loadSaved() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        return Array.isArray(saved) ? saved.filter(m => m && typeof m.content === 'string' && ['user', 'assistant'].includes(m.role)) : [];
-      } catch { return []; }
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        const sign = signById(saved.sign) ? saved.sign : null;
+        const messages = saved.date === todayKST() && Array.isArray(saved.messages)
+          ? saved.messages.filter(m => m && typeof m.content === 'string' && ['user', 'assistant'].includes(m.role)) : [];
+        return { sign, messages };
+      } catch { return { sign: null, messages: [] }; }
     }
 
     // ========================================
     // 🎨 Design System Components
     // ========================================
-    function Bell({ ringing = false, className = '' }) {
+    // 별자리 기호가 이모지로 바뀌지 않게 텍스트 모양(︎)으로 고정
+    function Mark({ children, className = '' }) {
+      return <span aria-hidden="true" className={`font-title ${className}`}>{children + '︎'}</span>;
+    }
+
+    function Avatar({ className = '' }) {
+      return <img src={AVATAR} alt="" className={`rounded-full object-cover shrink-0 ${className}`} />;
+    }
+
+    function Stars({ value }) {
       return (
-        <svg viewBox="0 0 32 32" aria-hidden="true" className={`${className} ${ringing ? 'ringing' : ''}`}>
-          <path d="M16 3v5" stroke="#b3261e" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="16" cy="18" r="10" fill="#dba53a" />
-          <path d="M6 18h20" stroke="#8a5d12" strokeWidth="1.8" />
-          <circle cx="16" cy="22.5" r="2" fill="#5a3b08" />
-          <path d="M16 23v5" stroke="#5a3b08" strokeWidth="1.8" />
-        </svg>
+        <span aria-label={`별 5개 중 ${value}개`} className="tracking-tight">
+          <span className="text-gold">{'★'.repeat(value)}</span><span className="text-white/20">{'★'.repeat(5 - value)}</span>
+        </span>
       );
     }
 
-    function Seal({ className = '' }) {
-      return <span aria-hidden="true" className={`shrink-0 grid place-items-center rounded-lg bg-cinnabar text-paper font-title ${className}`}>옥</span>;
+    function Panel({ children, className = '' }) {
+      return <div className={`rounded-2xl border border-lilac/20 bg-dusk/80 backdrop-blur ${className}`}>{children}</div>;
     }
 
     // ========================================
     // 🧩 Common/Layout Components
     // ========================================
-    function Header({ count, onReset, disabled }) {
+    function Header({ sign, onChangeSign, onReset, canReset, busy }) {
       return (
-        <header className="bg-dancheong text-paper">
-          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-            <Seal className="w-10 h-10 text-2xl" />
+        <header className="border-b border-lilac/15 bg-night/70 backdrop-blur">
+          <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center gap-3">
+            <Avatar className="w-10 h-10 halo" />
             <div className="flex-1 min-w-0">
-              <h1 className="font-title text-2xl leading-tight">옥분신당</h1>
-              <p className="text-sm text-paper/80">{count ? `${count}번 물어봤어요` : '잔소리까지 공짜'}</p>
+              <h1 className="font-title text-xl font-bold leading-tight">별빛 점성관</h1>
+              <p className="text-xs text-mist">엘프 점성술사 리리엘</p>
             </div>
-            {count > 0 && (
-              <button onClick={onReset} disabled={disabled}
-                className="min-h-[44px] px-3 rounded-lg text-sm hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40">
+            <button onClick={onChangeSign} disabled={busy} aria-label={`별자리 바꾸기, 지금은 ${sign.name}`}
+              className="min-h-[40px] px-3 rounded-full border border-gold/50 text-gold text-sm hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40">
+              <Mark className="mr-1">{sign.mark}</Mark>{sign.name}
+            </button>
+            {canReset && (
+              <button onClick={onReset} disabled={busy}
+                className="min-h-[40px] px-2 rounded-lg text-sm text-mist hover:text-moon focus-visible:outline focus-visible:outline-2 focus-visible:outline-lilac disabled:opacity-40">
                 새로 시작
               </button>
             )}
           </div>
-          <div className="saekdong h-1.5" />
         </header>
+      );
+    }
+
+    function FortuneCard({ fortune, sign, error }) {
+      if (error) return <Panel className="p-4 text-sm text-mist">{error}</Panel>;
+      if (!fortune) return <Panel className="p-4 text-sm text-mist" role="status">별자리판을 펼치는 중…</Panel>;
+      const [y, m, d] = fortune.date.split('-');
+      return (
+        <Panel className="p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-title text-lg font-bold"><Mark className="text-gold mr-1.5">{sign.mark}</Mark>{sign.name}의 오늘</h2>
+            <span className="text-xs text-mist">{Number(m)}월 {Number(d)}일</span>
+          </div>
+          <dl className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-1.5 text-sm">
+            {Object.entries(fortune.scores).map(([k, v]) => (
+              <div key={k} className="flex sm:flex-col justify-between sm:justify-start gap-1">
+                <dt className="text-mist">{k}</dt><dd><Stars value={v} /></dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4 pt-3 border-t border-lilac/15 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+            <span className="flex items-center gap-1.5"><span className="text-mist">행운의 색</span>
+              <span className="w-3.5 h-3.5 rounded-full border border-white/30" style={{ background: fortune.luckyColor.hex }} />{fortune.luckyColor.name}</span>
+            <span><span className="text-mist">숫자</span> {fortune.luckyNumber}</span>
+            <span><span className="text-mist">물건</span> {fortune.luckyItem}</span>
+          </div>
+        </Panel>
       );
     }
 
@@ -94,35 +171,20 @@
       if (role === 'user') {
         return (
           <div className="flex justify-end">
-            <p className="max-w-[80%] whitespace-pre-wrap leading-relaxed rounded-2xl rounded-br-sm bg-dancheong text-paper px-4 py-2.5">{content}</p>
+            <p className="max-w-[80%] whitespace-pre-wrap leading-relaxed rounded-2xl rounded-br-md bg-gradient-to-br from-lilac to-[#8f7bf0] text-night px-4 py-2.5">{content}</p>
           </div>
         );
       }
       return (
         <div className="flex items-start gap-2.5">
-          <Seal className="w-9 h-9 text-xl" />
-          <div className="max-w-[82%] rounded-2xl rounded-tl-sm bg-paper border border-ink/10 px-4 py-2.5">
+          <Avatar className="w-9 h-9 ring-1 ring-gold/60" />
+          <div className="max-w-[82%] rounded-2xl rounded-tl-md bg-veil/90 border border-lilac/20 px-4 py-2.5">
             {waiting
-              ? <p role="status" className="flex items-center gap-2 text-smoke"><Bell ringing className="w-6 h-6" />신령님께 여쭙는 중</p>
+              ? <p role="status" className="flex items-center gap-2 text-mist">
+                  <span className="orb flex gap-1" aria-hidden="true"><span className="w-1.5 h-1.5 rounded-full bg-gold" /><span className="w-1.5 h-1.5 rounded-full bg-gold" /><span className="w-1.5 h-1.5 rounded-full bg-gold" /></span>
+                  별님들께 여쭙는 중
+                </p>
               : <p className="whitespace-pre-wrap leading-relaxed">{content}</p>}
-          </div>
-        </div>
-      );
-    }
-
-    function Welcome({ onPick }) {
-      return (
-        <div className="min-h-full flex flex-col items-center justify-center text-center py-8">
-          <Bell className="w-20 h-20 mb-4" />
-          <h2 className="font-title text-3xl sm:text-4xl">왔으면 앉거라, 아가</h2>
-          <p className="mt-3 text-smoke">고민이든 저녁 메뉴든, 옥분 할매한테 물어봐.</p>
-          <div className="mt-7 w-full max-w-sm flex flex-col gap-2.5">
-            {SUGGESTIONS.map(q => (
-              <button key={q} onClick={() => onPick(q)}
-                className="min-h-[48px] px-4 py-2.5 rounded-xl bg-paper border border-ink/15 hover:border-cinnabar hover:text-cinnabar focus-visible:outline focus-visible:outline-2 focus-visible:outline-cinnabar transition-colors">
-                {q}
-              </button>
-            ))}
           </div>
         </div>
       );
@@ -136,14 +198,67 @@
       return (
         <form onSubmit={e => { e.preventDefault(); onSend(); }} className="w-full max-w-3xl mx-auto px-4 pt-2 pb-4 flex items-end gap-2">
           <label htmlFor="chat-input" className="sr-only">메시지</label>
-          <textarea id="chat-input" ref={inputRef} rows={1} maxLength={4000} value={value} onChange={e => onChange(e.target.value)} onKeyDown={handleKeyDown}
-            placeholder="할매한테 물어보기"
-            className="flex-1 min-w-0 resize-none min-h-[50px] max-h-40 rounded-2xl bg-paper border border-ink/20 px-4 py-3 leading-normal placeholder:text-smoke focus:outline-none focus:border-dancheong focus:ring-2 focus:ring-dancheong/25" />
+          <textarea id="chat-input" ref={inputRef} rows={1} maxLength={2000} value={value} onChange={e => onChange(e.target.value)} onKeyDown={handleKeyDown}
+            placeholder="리리엘에게 물어보기"
+            className="flex-1 min-w-0 resize-none min-h-[50px] max-h-40 rounded-2xl bg-dusk border border-lilac/30 text-moon px-4 py-3 leading-normal placeholder:text-mist/70 focus:outline-none focus:border-lilac focus:ring-2 focus:ring-lilac/30" />
           <button type="submit" disabled={busy || !value.trim()}
-            className="shrink-0 h-[50px] px-5 rounded-2xl bg-cinnabar text-paper font-bold hover:bg-[#962019] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cinnabar disabled:bg-smoke/40 disabled:cursor-not-allowed">
-            {busy ? '기다려' : '보내기'}
+            className="shrink-0 h-[50px] px-5 rounded-2xl bg-gold text-night font-bold hover:bg-[#f2d488] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:bg-white/15 disabled:text-mist disabled:cursor-not-allowed">
+            {busy ? '점치는 중' : '보내기'}
           </button>
         </form>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    function SignPicker({ current, onPick, onCancel }) {
+      const [month, setMonth] = useState('');
+      const [day, setDay] = useState('');
+      const found = month && day ? signFromBirthday(Number(month), Number(day)) : null;
+      const daysIn = month ? new Date(2024, Number(month), 0).getDate() : 31;
+      const select = 'min-h-[44px] rounded-xl bg-dusk border border-lilac/30 px-3 text-moon focus:outline-none focus:ring-2 focus:ring-lilac/40';
+
+      return (
+        <main className="min-h-[100dvh] overflow-y-auto">
+          <div className="max-w-2xl mx-auto px-4 py-10 flex flex-col items-center text-center">
+            <Avatar className="w-36 h-36 sm:w-44 sm:h-44 halo" />
+            <h1 className="mt-6 font-title text-3xl sm:text-4xl font-bold">별빛 점성관</h1>
+            <p className="mt-3 text-mist leading-relaxed">어서 오세요, 별의 여행자님. 저는 엘프 점성술사 리리엘이에요.<br />당신의 별자리를 알려 주시면, 오늘 무엇을 하면 좋을지 별님들께 여쭤 볼게요.</p>
+
+            <Panel className="mt-8 w-full p-4 sm:p-5 text-left">
+              <h2 className="font-title font-bold">생일로 찾기</h2>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select aria-label="태어난 달" value={month} onChange={e => { setMonth(e.target.value); setDay(''); }} className={select}>
+                  <option value="">월</option>
+                  {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}월</option>)}
+                </select>
+                <select aria-label="태어난 날" value={day} onChange={e => setDay(e.target.value)} disabled={!month} className={`${select} disabled:opacity-50`}>
+                  <option value="">일</option>
+                  {Array.from({ length: daysIn }, (_, i) => <option key={i} value={i + 1}>{i + 1}일</option>)}
+                </select>
+                <button type="button" disabled={!found} onClick={() => onPick(found.id)}
+                  className="min-h-[44px] px-4 rounded-xl bg-gold text-night font-bold disabled:bg-white/15 disabled:text-mist focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
+                  {found ? <><Mark className="mr-1">{found.mark}</Mark>{found.name}로 시작</> : '날짜를 골라 주세요'}
+                </button>
+              </div>
+            </Panel>
+
+            <h2 className="mt-8 self-start font-title font-bold">또는 별자리 고르기</h2>
+            <div className="mt-3 w-full grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+              {SIGNS.map(s => (
+                <button key={s.id} onClick={() => onPick(s.id)} aria-pressed={current === s.id}
+                  className={`min-h-[92px] rounded-2xl border px-2 py-3 flex flex-col items-center justify-center gap-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold
+                    ${current === s.id ? 'border-gold bg-gold/10' : 'border-lilac/20 bg-dusk/70 hover:border-gold/70 hover:bg-veil'}`}>
+                  <Mark className="text-2xl text-gold">{s.mark}</Mark>
+                  <span className="text-sm font-bold">{s.name}</span>
+                  <span className="text-[11px] text-mist">{s.range}</span>
+                </button>
+              ))}
+            </div>
+            {onCancel && <button onClick={onCancel} className="mt-6 min-h-[44px] px-4 text-mist hover:text-moon underline underline-offset-4">돌아가기</button>}
+          </div>
+        </main>
       );
     }
 
@@ -151,7 +266,12 @@
     // 🚀 App Component
     // ========================================
     function App() {
-      const [messages, setMessages] = useState(loadMessages);
+      const [saved] = useState(loadSaved);
+      const [sign, setSign] = useState(saved.sign);
+      const [picking, setPicking] = useState(!saved.sign);
+      const [messages, setMessages] = useState(saved.messages);
+      const [fortune, setFortune] = useState(null);
+      const [fortuneError, setFortuneError] = useState('');
       const [draft, setDraft] = useState('');
       const [reply, setReply] = useState(null); // 답을 받는 중이면 문자열, 아니면 null
       const [error, setError] = useState('');
@@ -160,32 +280,56 @@
       const stickRef = useRef(true);
       const inputRef = useRef(null);
       const busy = reply !== null;
+      const signInfo = signById(sign);
 
       // 새로고침해도 대화가 남게 저장
       useEffect(() => {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch { /* 저장이 막힌 브라우저 */ }
-      }, [messages]);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ sign, date: todayKST(), messages })); } catch { /* 저장이 막힌 브라우저 */ }
+      }, [sign, messages]);
+
+      // 오늘의 운세 카드 불러오기
+      useEffect(() => {
+        if (!sign) return;
+        let alive = true;
+        setFortune(null);
+        setFortuneError('');
+        fetch(`${API_BASE_URL}/fortune?sign=${sign}`)
+          .then(res => res.json())
+          .then(json => { if (!alive) return; json.success ? setFortune(json.data) : setFortuneError(json.message); })
+          .catch(() => alive && setFortuneError(location.protocol === 'file:'
+            ? 'index.html 파일을 직접 열면 서버와 연결되지 않아요. 서버를 켠 뒤 주소창에 localhost:3004 를 입력해 주세요.'
+            : '서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.'));
+        return () => { alive = false; };
+      }, [sign]);
 
       // 맨 아래를 보고 있을 때만 따라 내려간다
       useEffect(() => {
         const el = scrollRef.current;
-        if (stickRef.current) el.scrollTop = el.scrollHeight;
-      }, [messages, reply, error]);
+        if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+      }, [messages, reply, error, fortune, picking]);
 
-      // 새로고침 직후 화면 크기가 잡히면 마지막 대화로 내려간다
       useEffect(() => {
         const el = scrollRef.current;
+        if (!el) return;
         const ro = new ResizeObserver(() => { if (stickRef.current) el.scrollTop = el.scrollHeight; });
         ro.observe(el);
         return () => ro.disconnect();
-      }, []);
+      }, [picking]);
 
       // 입력창 높이를 내용에 맞춘다
       useEffect(() => {
         const el = inputRef.current;
+        if (!el) return;
         el.style.height = 'auto';
         el.style.height = `${el.scrollHeight + 2}px`;
-      }, [draft]);
+      }, [draft, picking]);
+
+      function pickSign(id) {
+        if (id !== sign) { setMessages([]); setError(''); }
+        setSign(id);
+        setPicking(false);
+        stickRef.current = true;
+      }
 
       async function send(text = draft) {
         const content = text.trim();
@@ -203,7 +347,7 @@
           const res = await fetch(`${API_BASE_URL}/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ messages: next }),
+            body: JSON.stringify({ sign, messages: next }),
           });
           if (!res.ok) {
             const json = await res.json().catch(() => ({}));
@@ -237,7 +381,7 @@
           setMessages(before);
           setDraft(d => d || content);
           setError(location.protocol === 'file:'
-            ? 'index.html 파일을 직접 열면 서버와 연결되지 않아요. 서버를 켠 뒤 브라우저 주소창에 localhost:3004 를 입력해 주세요.'
+            ? 'index.html 파일을 직접 열면 서버와 연결되지 않아요. 서버를 켠 뒤 주소창에 localhost:3004 를 입력해 주세요.'
             : err instanceof TypeError ? '서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.' : err.message);
         } finally {
           setReply(null);
@@ -247,26 +391,39 @@
       }
 
       function reset() {
-        if (!confirm('지금까지 나눈 대화를 모두 지울까요?')) return;
+        if (!confirm('오늘 나눈 대화를 모두 지울까요?')) return;
         setMessages([]);
         setError('');
       }
 
+      if (picking || !signInfo) {
+        return <SignPicker current={sign} onPick={pickSign} onCancel={signInfo ? () => setPicking(false) : null} />;
+      }
+
       return (
         <div className="h-[100dvh] flex flex-col">
-          <Header count={messages.filter(m => m.role === 'user').length} onReset={reset} disabled={busy} />
+          <Header sign={signInfo} onChangeSign={() => setPicking(true)} onReset={reset} canReset={messages.length > 0} busy={busy} />
           <main ref={scrollRef} className="flex-1 overflow-y-auto"
             onScroll={e => { const el = e.currentTarget; stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
-            <div className="max-w-3xl mx-auto px-4 py-5 min-h-full flex flex-col">
-              {messages.length === 0 && !busy
-                ? <div className="flex-1 grid"><Welcome onPick={send} /></div>
-                : (
-                  <div className="flex flex-col gap-4">
-                    {messages.map((m, i) => <Message key={i} {...m} />)}
-                    {busy && <Message role="assistant" content={reply} waiting={!reply} />}
+            <div className="max-w-3xl mx-auto px-4 py-5 flex flex-col gap-4">
+              <FortuneCard fortune={fortune} sign={signInfo} error={fortuneError} />
+              {messages.length === 0 && !busy && (
+                <div className="flex flex-col items-center text-center pt-4">
+                  <p className="font-title text-lg">후훗, {signInfo.name}의 별님들이 반짝이고 있네요.</p>
+                  <p className="mt-1 text-sm text-mist">무엇이든 물어보세요. 오늘 할 일을 함께 찾아 드릴게요.</p>
+                  <div className="mt-5 w-full max-w-sm flex flex-col gap-2">
+                    {SUGGESTIONS.map(q => (
+                      <button key={q} onClick={() => send(q)}
+                        className="min-h-[46px] px-4 py-2 rounded-xl border border-lilac/30 bg-dusk/70 hover:border-gold hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold transition-colors">
+                        {q}
+                      </button>
+                    ))}
                   </div>
-                )}
-              {error && <p role="alert" className="mt-4 rounded-xl border border-cinnabar/40 bg-paper px-4 py-3 text-cinnabar">{error}</p>}
+                </div>
+              )}
+              {messages.map((m, i) => <Message key={i} {...m} />)}
+              {busy && <Message role="assistant" content={reply} waiting={!reply} />}
+              {error && <p role="alert" className="rounded-xl border border-[#ff8f87]/50 bg-dusk px-4 py-3 text-[#ffb4ae]">{error}</p>}
             </div>
           </main>
           <Composer value={draft} onChange={setDraft} onSend={() => send()} busy={busy} inputRef={inputRef} />

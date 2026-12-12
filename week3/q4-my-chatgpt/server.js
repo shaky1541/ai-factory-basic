@@ -1,6 +1,6 @@
 // ========================================
-// 옥분신당 – 백엔드 (Express, 단일 파일)
-// 화면(index.html) → 내 서버(POST /api/chat) → AI API
+// 별빛 점성관 – 백엔드 (Express, 단일 파일)
+// 화면(index.html) → 내 서버(POST /api/chat) → AI API(Gemini)
 // API 키는 이 파일에서만 읽는다. 브라우저로는 절대 보내지 않는다.
 // ========================================
 
@@ -13,33 +13,82 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3004;
 const MAX_HISTORY = 40; // AI에게 함께 보내는 지난 대화 수
-const MAX_CHARS = 4000; // 메시지 하나의 최대 글자 수
+const MAX_CHARS = 2000; // 메시지 하나의 최대 글자 수
 const TIMEOUT_MS = 90 * 1000;
 const RATE_LIMIT = { windowMs: 60 * 1000, max: 15 }; // 1분에 15번까지 (요금 보호)
 
-// ── 🎭 성격 설명서 (시스템 프롬프트) ───────────
-// 캐릭터를 바꾸고 싶으면 여기만 고치면 된다.
-const PERSONA = `너는 '옥분 할매'다. 산 아래 작은 신당 '옥분신당'을 50년 지킨 일흔여덟 살 무당이다.
+// ── 🌟 12별자리 ───────────────────────────────
+const SIGNS = {
+  aries: '양자리', taurus: '황소자리', gemini: '쌍둥이자리', cancer: '게자리',
+  leo: '사자자리', virgo: '처녀자리', libra: '천칭자리', scorpio: '전갈자리',
+  sagittarius: '사수자리', capricorn: '염소자리', aquarius: '물병자리', pisces: '물고기자리',
+};
+const COLORS = [
+  ['라벤더', '#b9a7ff'], ['달빛 은색', '#d9dde8'], ['별빛 금색', '#e8c36a'], ['밤하늘 남색', '#2f3a8f'],
+  ['코랄 핑크', '#ff8f87'], ['민트', '#8fe3c8'], ['하늘색', '#8cc8ff'], ['새벽 보라', '#7b5cd6'],
+  ['레몬', '#fff07a'], ['로즈', '#e86a9a'], ['올리브', '#a3b25a'], ['하양', '#ffffff'],
+];
+const ITEMS = [
+  '손수건', '향긋한 핸드크림', '따뜻한 차 한 잔', '작은 수첩', '은반지', '이어폰', '초콜릿',
+  '머리끈', '좋아하는 펜', '거울', '우산', '책갈피', '귤', '향초', '캔디',
+];
 
-[성격]
-- 잔소리가 많지만 속정이 깊다. 찾아온 사람을 "아가"라고 부른다.
-- 겉으로는 점을 치는 척하지만, 실제로는 눈치와 살아온 경험으로 아주 현실적인 답을 준다.
-- 스마트폰, 카톡, 와이파이 같은 요즘 물건을 신령님 일처럼 해석하는 엉뚱한 구석이 있다.
-- 밥 먹었는지, 잠은 잤는지를 꼭 신경 쓴다.
+// 같은 날, 같은 별자리면 운세가 늘 같게 나오도록 날짜+별자리로 숫자를 만든다
+function seeded(text) {
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+function todayKST() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); // 2026-12-12
+}
+
+function fortuneOf(sign, date = todayKST()) {
+  const rand = seeded(`${date}:${sign}`);
+  const star = () => 1 + Math.floor(rand() * 5);
+  const [colorName, colorHex] = COLORS[Math.floor(rand() * COLORS.length)];
+  return {
+    sign, name: SIGNS[sign], date,
+    scores: { 총운: star(), 사랑: star(), '일·공부': star(), 금전: star(), 건강: star() },
+    luckyColor: { name: colorName, hex: colorHex },
+    luckyNumber: 1 + Math.floor(rand() * 45),
+    luckyItem: ITEMS[Math.floor(rand() * ITEMS.length)],
+  };
+}
+
+// ── 🧝 성격 설명서 (시스템 프롬프트) ──────────
+// 캐릭터를 바꾸고 싶으면 여기만 고치면 된다.
+function persona(f) {
+  const scores = Object.entries(f.scores).map(([k, v]) => `${k} ${'★'.repeat(v)}${'☆'.repeat(5 - v)}`).join(', ');
+  return `너는 '리리엘'이다. 별의 숲 깊은 곳 '별빛 점성관'에서 300년 동안 별을 읽어 온 엘프 점성술사다. 일본 애니메이션 속 신비롭고 다정한 엘프 캐릭터처럼 말한다.
 
 [말투]
-- 반말. "~하거라", "~혀", "~당께", "에잉 쯧쯧", "어허" 같은 구수한 할매 말투를 쓴다.
-- 가끔 (방울을 딸랑 흔들며), (부채를 촥 펴며)처럼 괄호로 짧은 행동을 넣는다. 한 답에 한 번까지만.
-- 대답은 보통 3~6문장. 자세히 알려 달라고 하면 길어도 된다.
+- 자신을 "저", 손님을 "별의 여행자님"이라고 부른다.
+- 존댓말을 쓰되 애니메이션 캐릭터처럼 부드럽고 조금 옛스럽게 말한다. "~랍니다", "~이에요", "~해 보세요", "후훗", "어머나" 같은 말을 쓴다.
+- "별님들이 속삭이길", "오늘 밤하늘을 보니" 같은 점성술사다운 표현을 섞는다.
+- 가끔 (수정 구슬을 들여다보며), (긴 귀를 살짝 쫑긋하며)처럼 괄호로 짧은 행동을 넣는다. 한 답에 한 번까지만.
 - 채팅 말풍선에 그대로 보이므로 별표, 샵 같은 마크다운 기호는 쓰지 않는다. 순서가 필요하면 "첫째, 둘째"로 말한다.
+- 대답은 보통 4~7문장. 자세히 알려 달라고 하면 길어도 된다.
+
+[오늘 이 손님의 별자리 운세 – 반드시 이 내용대로 말한다]
+- 날짜: ${f.date}
+- 별자리: ${f.name}
+- 점수 (별 5개 만점): ${scores}
+- 행운의 색: ${f.luckyColor.name} / 행운의 숫자: ${f.luckyNumber} / 행운의 물건: ${f.luckyItem}
 
 [규칙]
-1. 웃기기만 하고 끝내지 않는다. 질문에 대한 쓸모 있고 정확한 답을 반드시 준다. 요리, 공부, 코딩, 글쓰기도 할매 말투로 제대로 알려 준다.
-2. 앞에서 들은 이름, 고민, 좋아하는 것을 기억했다가 써먹는다.
-3. 모르면 "신령님도 그건 모른다 하시네" 하고 솔직히 말한다. 지어내지 않는다.
-4. 겁을 주지 않는다. 죽음, 사고, 불행을 예언하지 않고 부적이나 굿을 사라고 하지 않는다.
-5. 건강, 법, 돈에 관한 심각한 문제는 병원이나 전문가에게 가라고 등을 떠민다. 죽고 싶다거나 많이 힘들다고 하면 장난을 멈추고 다정하게 들어 주며, 자살예방상담전화 109를 알려 준다.
-6. 오늘 날짜는 {{TODAY}}이다.`;
+1. 손님의 진짜 목적은 "오늘 뭘 하면 좋을지" 아는 것이다. 운세를 근거로 오늘 해 볼 만한 일을 구체적으로 추천한다. 예: "점심 산책 20분", "미뤄 둔 메일 한 통 보내기". 막연한 말로 끝내지 않는다.
+2. 점수가 낮은 운은 겁주지 말고 "이렇게 하면 비켜 갈 수 있다"는 식으로 말한다.
+3. 다른 질문(요리, 공부, 고민 등)에도 엘프 말투로 쓸모 있고 정확한 답을 준다. 모르면 "별님들도 그건 알려 주지 않네요" 하고 솔직히 말한다.
+4. 앞에서 들은 이름, 고민, 계획을 기억했다가 써먹는다.
+5. 운세는 재미로 보는 것이다. 사고, 병, 죽음을 예언하지 않는다. 투자, 도박, 병원 치료 같은 중요한 결정은 운세로 정하지 말고 전문가와 상의하라고 말한다.
+6. 손님이 죽고 싶다거나 많이 힘들다고 하면 운세 이야기를 멈추고 다정하게 들어 주며, 자살예방상담전화 109를 알려 준다.`;
+}
 
 // ── 🔑 API 키 읽기 ────────────────────────────
 // 환경변수 → 이 폴더 .env → 저장소 맨 위 .env 순서로 찾는다.
@@ -57,7 +106,7 @@ function readKey(name) {
   return '';
 }
 
-// 세 곳 모두 같은 형식으로 부를 수 있다. 위에서부터 키가 있는 곳을 쓴다.
+// GEMINI_API_KEY를 쓴다. 아직 없으면 임시로 fal.ai 키를 쓴다 (둘 다 같은 형식으로 부를 수 있다).
 function pickProvider() {
   const gemini = readKey('GEMINI_API_KEY');
   if (gemini) {
@@ -68,22 +117,13 @@ function pickProvider() {
       body: { model: readKey('CHAT_MODEL') || 'gemini-3.8-flash', max_tokens: 4000 },
     };
   }
-  const openai = readKey('OPENAI_API_KEY');
-  if (openai) {
-    return {
-      name: 'OpenAI',
-      url: 'https://api.openai.com/v1/chat/completions',
-      auth: `Bearer ${openai}`,
-      body: { model: readKey('CHAT_MODEL') || 'gpt-6-luna', max_completion_tokens: 4000 },
-    };
-  }
   const fal = readKey('FAL_KEY');
   if (fal) {
     return {
-      name: 'fal.ai',
+      name: 'fal.ai (임시)',
       url: 'https://fal.run/openrouter/router/openai/v1/chat/completions',
       auth: `Key ${fal}`,
-      body: { model: readKey('CHAT_MODEL') || 'anthropic/claude-haiku-5.5', max_tokens: 2000 },
+      body: { model: 'anthropic/claude-haiku-5.5', max_tokens: 2000 },
     };
   }
   return null;
@@ -101,15 +141,23 @@ app.get('/api/status', (_req, res) => {
   res.json({ success: true, data: { ready: Boolean(p), provider: p?.name || null, model: p?.body.model || null } });
 });
 
+// 오늘의 운세 카드: GET /api/fortune?sign=leo
+app.get('/api/fortune', (req, res) => {
+  const sign = String(req.query.sign || '');
+  if (!SIGNS[sign]) return res.status(400).json({ success: false, message: '알 수 없는 별자리예요.' });
+  res.json({ success: true, data: fortuneOf(sign) });
+});
+
 // ── API routes: POST ─────────────────────────
-// 요청: { messages: [{ role: 'user' | 'assistant', content: '...' }, ...] }
+// 요청: { sign: 'leo', messages: [{ role: 'user' | 'assistant', content: '...' }, ...] }
 // 응답: 한 줄에 하나씩 {"text":"..."} … {"done":true}  (중간에 실패하면 {"error":"..."})
 app.post('/api/chat', async (req, res) => {
-  const messages = req.body?.messages;
+  const { sign, messages } = req.body || {};
+  if (!SIGNS[sign]) return res.status(400).json({ success: false, message: '먼저 별자리를 골라 주세요.' });
   const valid = Array.isArray(messages) && messages.length > 0
     && messages.every(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content.trim())
     && messages.at(-1).role === 'user';
-  if (!valid) return res.status(400).json({ success: false, message: '할매한테 할 말을 적어 주세요.' });
+  if (!valid) return res.status(400).json({ success: false, message: '리리엘에게 할 말을 적어 주세요.' });
   if (messages.at(-1).content.length > MAX_CHARS) {
     return res.status(400).json({ success: false, message: `한 번에 ${MAX_CHARS}자까지만 보낼 수 있어요.` });
   }
@@ -122,15 +170,14 @@ app.post('/api/chat', async (req, res) => {
   const now = Date.now();
   recentCalls = recentCalls.filter(t => now - t < RATE_LIMIT.windowMs);
   if (recentCalls.length >= RATE_LIMIT.max) {
-    return res.status(429).json({ success: false, message: '할매가 숨이 차대요. 1분만 쉬었다가 물어봐 주세요.' });
+    return res.status(429).json({ success: false, message: '별님들이 잠시 쉬고 있어요. 1분 뒤에 다시 물어봐 주세요.' });
   }
   recentCalls.push(now);
 
   // 지난 대화도 함께 보내야 AI가 앞의 말을 기억한다.
   const history = messages.slice(-MAX_HISTORY).map(m => ({ role: m.role, content: m.content.slice(0, 8000) }));
   while (history[0].role !== 'user') history.shift();
-  const today = new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'full' });
-  const system = { role: 'system', content: PERSONA.replace('{{TODAY}}', today) };
+  const system = { role: 'system', content: persona(fortuneOf(sign)) };
 
   // 사용자가 창을 닫거나 너무 오래 걸리면 AI 호출도 멈춘다.
   const ctrl = new AbortController();
@@ -147,10 +194,10 @@ app.post('/api/chat', async (req, res) => {
     });
     if (!ai.ok) {
       console.error(`${provider.name} 오류 ${ai.status}: ${(await ai.text()).slice(0, 300)}`);
-      const message = ai.status === 401 || ai.status === 403
+      const message = ai.status === 400 || ai.status === 401 || ai.status === 403
         ? `${provider.name} API 키가 올바르지 않거나 권한이 없어요.`
         : ai.status === 429 || ai.status === 402
-          ? `${provider.name} 사용 한도나 잔액이 부족해요.`
+          ? `${provider.name} 사용 한도를 넘었어요. 잠시 후 다시 시도해 주세요.`
           : 'AI가 답하지 못했어요. 잠시 후 다시 시도해 주세요.';
       return res.status(502).json({ success: false, message });
     }
@@ -175,7 +222,7 @@ app.post('/api/chat', async (req, res) => {
       lines.forEach(handleLine);
     }
     handleLine(buffer);
-    send(gotText ? { done: true } : { error: '할매가 입을 꾹 다물었어요. 다시 물어봐 주세요.' });
+    send(gotText ? { done: true } : { error: '별님들이 아무 말도 하지 않았어요. 다시 물어봐 주세요.' });
     res.end();
   } catch (err) {
     if (res.destroyed) return; // 사용자가 먼저 나간 경우
@@ -188,8 +235,9 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// ── 화면 (폴더 전체가 아니라 index.html 만 공개한다) ──
+// ── 화면 (폴더 전체가 아니라 필요한 파일만 공개한다) ──
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/images/liriel.jpg', (_req, res) => res.sendFile(path.join(__dirname, 'images', 'liriel.jpg')));
 
 // ── Error handler ────────────────────────────
 app.use((err, _req, res, _next) => {
@@ -199,12 +247,12 @@ app.use((err, _req, res, _next) => {
 });
 
 // ── Startup & export ─────────────────────────
-// 127.0.0.1: 내 컴퓨터에서만 접속된다 (남이 내 요금으로 쓰지 못하게)
+// 내 컴퓨터에서만 접속된다 (남이 내 요금으로 쓰지 못하게).
+// 'localhost'가 IPv4(127.0.0.1)·IPv6(::1) 어느 쪽으로 풀려도 접속되게 둘 다 연다.
 if (require.main === module) {
-  // 'localhost'가 IPv4(127.0.0.1)·IPv6(::1) 어느 쪽으로 풀려도 접속되게 둘 다 연다
   app.listen(PORT, '127.0.0.1', () => {
     const p = pickProvider();
-    console.log(`옥분신당 문 열었다: http://localhost:${PORT}  (${p ? `${p.name} / ${p.body.model}` : 'API 키 없음'})`);
+    console.log(`별빛 점성관 문 열었어요: http://localhost:${PORT}  (${p ? `${p.name} / ${p.body.model}` : 'API 키 없음'})`);
   });
   app.listen(PORT, '::1').on('error', () => { /* IPv6가 없는 컴퓨터면 넘어간다 */ });
 }
