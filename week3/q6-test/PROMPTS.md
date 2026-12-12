@@ -50,3 +50,9 @@
 ## 공유 링크
 
 https://claude.ai/artifact/LU5TMKistPuFtP8u4Dw5fF
+
+## 6. README
+
+> 응응 리드미 ㄱㄱ 하고 나는 단톡방에 돌려놨어 이따 답장오면 캡쳐해서 주는걸로
+
+→ `README.md` 작성, 친구 결과 캡처 자리는 비워 둠

@@ -1,5 +1,5 @@
 // 결과 캐릭터 6장을 같은 그림체(동글동글 스티커풍 지하철 빌런)로 만드는 스크립트
-// 실행: node week3/q7-test/gen-characters.mjs [id ...]   (id를 주면 그것만 다시 그려요)
+// 실행: node week3/q6-test/gen-characters.mjs [id ...]   (id를 주면 그것만 다시 그려요)
 // 모델: fal-ai/nano-banana, 키는 저장소 맨 위 .env 의 FAL_KEY
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
