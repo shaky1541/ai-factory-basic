@@ -1,4 +1,4 @@
-# OpenAI API 키를 화면에 표시하지 않고 입력받아 .env에 저장한다.
+﻿# OpenAI API 키를 화면에 표시하지 않고 입력받아 .env에 저장한다.
 # 기존 줄(FAL_KEY 등)은 그대로 두고, OPENAI_API_KEY 줄만 추가하거나 바꾼다.
 $envPath = Join-Path (Split-Path $PSScriptRoot -Parent) '.env'
 $name = 'OPENAI_API_KEY'
