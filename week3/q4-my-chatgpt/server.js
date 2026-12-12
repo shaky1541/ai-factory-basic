@@ -184,7 +184,7 @@ app.post('/api/chat', async (req, res) => {
       console.error(`OpenAI 오류 ${ai.status} ${hideSecrets(code)}`);
       const message = ai.status === 401 || ai.status === 403
         ? 'OpenAI API 키가 올바르지 않거나 권한이 없어요. .env 의 OPENAI_API_KEY를 확인해 주세요.'
-        : code === 'insufficient_quota'
+        : ['insufficient_quota', 'credit_balance_exhausted', 'billing_hard_limit_reached'].includes(code)
           ? 'OpenAI 크레딧이 부족해요. platform.openai.com 에서 잔액을 확인해 주세요.'
           : ai.status === 429
             ? '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
