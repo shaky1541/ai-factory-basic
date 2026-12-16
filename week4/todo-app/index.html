@@ -51,26 +51,24 @@
     });
 
     // ========================================
-    // 💾 저장 (브라우저 localStorage)
+    // 📡 API (서버가 Supabase DB에 저장)
     // ========================================
-    const STORAGE_KEY = 'todo-app.todos';
+    const API_BASE_URL = '/api';
 
-    function loadTodos() {
+    async function api(method, path, body) {
+      let res;
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        return Array.isArray(saved) ? saved : [];
+        res = await fetch(`${API_BASE_URL}${path}`, {
+          method,
+          headers: body && { 'Content-Type': 'application/json' },
+          body: body && JSON.stringify(body),
+        });
       } catch {
-        return [];
+        throw new Error('서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해주세요.');
       }
-    }
-
-    function saveTodos(todos) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-        return true;
-      } catch {
-        return false;
-      }
+      const json = await res.json().catch(() => null);
+      if (!json?.success) throw new Error(json?.message || '요청을 처리하지 못했어요.');
+      return json.data;
     }
 
     // ========================================
@@ -85,11 +83,13 @@
     function TodoForm({ onAdd }) {
       const [text, setText] = useState('');
 
-      const handleSubmit = (e) => {
+      const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!text.trim()) return;
-        onAdd(text.trim());
-        setText('');
+        const newText = text.trim();
+        if (!newText) return;
+        setText(''); // 저장을 기다리지 않고 바로 다음 할 일을 적을 수 있게 비운다
+        const ok = await onAdd(newText);
+        if (!ok) setText((current) => current || newText); // 실패하면 적은 내용을 되돌린다
       };
 
       return (
@@ -110,6 +110,7 @@
 
     function TodoItem({ todo, onToggle, onEdit, onDelete }) {
       const [draft, setDraft] = useState(null); // null이면 보기 모드
+      const [busy, setBusy] = useState(false);
       const inputRef = useRef(null);
       const isEditing = draft !== null;
 
@@ -117,11 +118,19 @@
         if (isEditing) inputRef.current.focus();
       }, [isEditing]);
 
-      const handleSave = (e) => {
+      // 한 항목의 요청은 한 번에 하나씩만 보낸다
+      const run = async (action) => {
+        if (busy) return false;
+        setBusy(true);
+        const ok = await action();
+        setBusy(false);
+        return ok;
+      };
+
+      const handleSave = async (e) => {
         e.preventDefault();
         if (!draft.trim()) return;
-        onEdit(todo.id, draft.trim());
-        setDraft(null);
+        if (await run(() => onEdit(todo.id, draft.trim()))) setDraft(null);
       };
 
       if (isEditing) {
@@ -134,14 +143,15 @@
                 aria-label="할 일 수정"
                 maxLength={200}
                 value={draft}
+                readOnly={busy}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   // 한글 조합 중의 Esc는 조합 취소로만 쓰이게 둔다
                   if (e.key === 'Escape' && !e.nativeEvent.isComposing) setDraft(null);
                 }}
               />
-              <Button type="submit" size="sm" className="ml-1" disabled={!draft.trim()}>저장</Button>
-              <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>취소</Button>
+              <Button type="submit" size="sm" className="ml-1" disabled={busy || !draft.trim()}>저장</Button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDraft(null)}>취소</Button>
             </form>
           </li>
         );
@@ -154,14 +164,14 @@
               type="checkbox"
               className="h-5 w-5 shrink-0 cursor-pointer accent-emerald-700"
               checked={todo.done}
-              onChange={() => onToggle(todo.id)}
+              onChange={() => run(() => onToggle(todo))}
             />
             <span className={`min-w-0 break-words ${todo.done ? 'text-stone-500 line-through' : ''}`}>
               {todo.text}
             </span>
           </label>
-          <Button variant="ghost" size="sm" aria-label={`${todo.text} 수정`} onClick={() => setDraft(todo.text)}>수정</Button>
-          <Button variant="danger" size="sm" aria-label={`${todo.text} 삭제`} onClick={() => onDelete(todo.id)}>삭제</Button>
+          <Button variant="ghost" size="sm" aria-label={`${todo.text} 수정`} disabled={busy} onClick={() => setDraft(todo.text)}>수정</Button>
+          <Button variant="danger" size="sm" aria-label={`${todo.text} 삭제`} disabled={busy} onClick={() => run(() => onDelete(todo.id))}>삭제</Button>
         </li>
       );
     }
@@ -170,45 +180,84 @@
     // 🚀 App Component
     // ========================================
     function App() {
-      const [todos, setTodos] = useState(loadTodos);
+      const [todos, setTodos] = useState(null); // null이면 아직 못 불러온 상태
       const [filterKey, setFilterKey] = useState('all');
-      const [saveFailed, setSaveFailed] = useState(false);
+      const [error, setError] = useState('');
 
+      // 성공하면 true, 실패하면 안내를 띄우고 false
+      const attempt = async (action) => {
+        setError('');
+        try {
+          await action();
+          return true;
+        } catch (err) {
+          setError(err.message);
+          return false;
+        }
+      };
+
+      const loadTodos = () => attempt(async () => setTodos(await api('GET', '/todos')));
       useEffect(() => {
-        setSaveFailed(!saveTodos(todos));
-      }, [todos]);
+        loadTodos();
+      }, []);
 
       const filter = FILTERS.find((f) => f.key === filterKey);
-      const visibleTodos = todos.filter(filter.match);
-      const activeCount = todos.filter((todo) => !todo.done).length;
-      const doneCount = todos.length - activeCount;
+      const loaded = todos !== null;
+      const allTodos = todos ?? [];
+      const visibleTodos = allTodos.filter(filter.match);
+      const activeCount = allTodos.filter((todo) => !todo.done).length;
+      const doneCount = allTodos.length - activeCount;
 
-      const addTodo = (text) => {
-        const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        setTodos((prev) => [{ id, text, done: false }, ...prev]);
-        if (filterKey === 'done') setFilterKey('all'); // 방금 추가한 일이 보이도록
-      };
-      const toggleTodo = (id) =>
-        setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)));
+      const replaceTodo = (next) =>
+        setTodos((prev) => prev.map((todo) => (todo.id === next.id ? next : todo)));
+
+      const addTodo = (text) =>
+        attempt(async () => {
+          const created = await api('POST', '/todos', { text });
+          // 첫 목록을 못 불러온 상태였다면 전체를 다시 받는다
+          const next = loaded ? null : await api('GET', '/todos');
+          // 연달아 추가하면 응답 순서가 뒤바뀔 수 있어 번호순으로 맞춘다
+          setTodos((prev) => next ?? [created, ...prev].sort((a, b) => Number(b.id) - Number(a.id)));
+          if (filterKey === 'done') setFilterKey('all'); // 방금 추가한 일이 보이도록
+        });
+
+      // 체크는 바로 반영하고, 저장에 실패하면 되돌린다
+      const toggleTodo = (todo) =>
+        attempt(async () => {
+          replaceTodo({ ...todo, done: !todo.done });
+          try {
+            replaceTodo(await api('PATCH', `/todos/${todo.id}`, { done: !todo.done }));
+          } catch (err) {
+            replaceTodo(todo);
+            throw err;
+          }
+        });
+
       const editTodo = (id, text) =>
-        setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, text } : todo)));
-      const deleteTodo = (id) => setTodos((prev) => prev.filter((todo) => todo.id !== id));
-      const clearDone = () => setTodos((prev) => prev.filter((todo) => !todo.done));
+        attempt(async () => replaceTodo(await api('PATCH', `/todos/${id}`, { text })));
+
+      const deleteTodo = (id) =>
+        attempt(async () => {
+          await api('DELETE', `/todos/${id}`);
+          setTodos((prev) => prev.filter((todo) => todo.id !== id));
+        });
+
+      const clearDone = () =>
+        attempt(async () => {
+          const deletedIds = new Set((await api('DELETE', '/todos?done=true')).map((todo) => todo.id));
+          setTodos((prev) => prev.filter((todo) => !deletedIds.has(todo.id)));
+        });
 
       return (
         <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
           <header className="mb-6 flex items-baseline justify-between">
             <h1 className="text-3xl font-bold tracking-tight">할 일</h1>
-            <p className="text-stone-600" aria-live="polite">{activeCount}개 남음</p>
+            <p className="text-stone-600" aria-live="polite">{loaded && `${activeCount}개 남음`}</p>
           </header>
 
           <TodoForm onAdd={addTodo} />
 
-          {saveFailed && (
-            <p role="alert" className="mt-3 text-sm text-red-700">
-              브라우저에 저장하지 못했어요. 창을 닫으면 목록이 사라질 수 있어요.
-            </p>
-          )}
+          {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
 
           <div className="mb-2 mt-6 flex items-center justify-between">
             <div className="flex gap-1" role="group" aria-label="목록 필터">
@@ -238,7 +287,11 @@
                 ))}
               </ul>
             ) : (
-              <p className="px-4 py-12 text-center text-stone-600">{filter.empty}</p>
+              <div className="px-4 py-12 text-center text-stone-600">
+                {loaded && <p>{filter.empty}</p>}
+                {!loaded && !error && <p role="status">불러오는 중…</p>}
+                {!loaded && error && <Button size="sm" onClick={loadTodos}>다시 불러오기</Button>}
+              </div>
             )}
           </section>
         </main>
