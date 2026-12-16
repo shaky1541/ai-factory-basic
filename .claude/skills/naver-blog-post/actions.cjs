@@ -234,6 +234,12 @@ async function publish(p, post, { shot, keepVisibility = false } = {}) {
   if (blogId !== post.blogId) throw new Error(`열린 글쓰기 화면(${blogId})이 post.json의 blogId(${post.blogId})와 달라요. 발행하지 않았어요.`);
   const oldLog = new URL(p.url()).searchParams.get("logNo");
   await p.locator('button[class*="confirm_btn"]').click({ timeout: 5000 });
+  // 공개 범위를 바꾸면 한 번 더 묻는다. post.json에 적은 범위로 바꾸는 창일 때만 확인을 누른다.
+  if (!keepVisibility && oldLog) {
+    const ask = p.locator(".se-popup", { hasText: `${post.visibility}로 변경합니다` }).last();
+    if (await ask.waitFor({ timeout: 4000 }).then(() => true, () => false))
+      await ask.locator(".se-popup-button-confirm").click({ timeout: 5000 });
+  }
   try {
     await p.waitForURL((u) => !/\/(postwrite|postupdate)/.test(u.pathname), { timeout: 30000 });
   } catch {
