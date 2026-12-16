@@ -66,11 +66,35 @@ async function checkBody(p, body) {
   if (!got.endsWith(want)) throw new Error("본문이 원고와 달라요. 발행하지 말고 화면을 확인하세요.");
 }
 
+// 글 맨 끝으로 커서를 옮긴다. 이 편집기는 Ctrl+End가 듣지 않아 마지막 줄 끝을 클릭하고 End를 누른다.
+// 편집기가 커서를 직접 그리므로(.se-caret 등) 화면 좌표로 글 끝에 있는지 확인한다.
+async function toEnd(p) {
+  const last = p.locator(".se-section-text .se-text-paragraph").last();
+  for (let i = 0; i < 4; i++) {
+    await last.scrollIntoViewIfNeeded();
+    const box = await last.boundingBox();
+    await last.click({ position: { x: box.width - 3, y: box.height - 6 }, timeout: 5000 });
+    await p.waitForTimeout(600);
+    await p.keyboard.press("End");
+    await p.waitForTimeout(500);
+    const atEnd = await last.evaluate((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      const end = [...r.getClientRects()].pop() || e.getBoundingClientRect();
+      const carets = [...document.querySelectorAll('[class*="caret"], [class*="cursor"]')]
+        .map((c) => c.getBoundingClientRect()).filter((c) => c.width > 0 && c.width <= 3 && c.height > 8);
+      return carets.some((c) => Math.abs(c.left - end.right) < 6 && c.top < end.bottom && c.bottom > end.top);
+    });
+    if (atEnd) return;
+  }
+  throw new Error("커서를 글 맨 끝으로 옮기지 못했어요. 발행하지 말고 화면을 확인하세요.");
+}
+
 async function addBlocks(p, body) {
   for (let i = 0; i < body.length; i++) {
     const b = body[i];
     if (typeof b === "string") {
-      if (b) await typeText(p, b, i === 0);
+      if (b) await typeText(p, b, i === 0 || typeof body[i - 1] !== "string");
       // 바로 뒤가 이미지면 줄을 더 만들지 않는다 (이미지가 새 블록으로 들어감)
       if (i < body.length - 1 && typeof body[i + 1] === "string") await p.keyboard.press("Enter");
     } else {
@@ -80,8 +104,7 @@ async function addBlocks(p, body) {
       await (await wait).setFiles(b.image);
       await p.locator(".se-section-image img").nth(before).waitFor({ timeout: 60000 });
       await p.waitForTimeout(3000); // 업로드 마무리
-      await p.locator(".se-section-text .se-text-paragraph").last().click({ timeout: 5000 });
-      await p.keyboard.press("Control+End");
+      await toEnd(p);
     }
   }
 }
@@ -148,8 +171,7 @@ async function append(p, logNo, post, { shot } = {}) {
   const pop = await popups(p);
   if (pop.length) return { stopped: "화면에 안내창이 떠 있어요.", popup: pop };
   await closeHelp(p);
-  await p.locator(".se-section-text .se-text-paragraph").last().click({ timeout: 5000 });
-  await p.keyboard.press("Control+End");
+  await toEnd(p);
   if (typeof post.body[0] === "string") await p.keyboard.press("Enter");
   await addBlocks(p, post.body);
   await checkBody(p, post.body);
@@ -188,8 +210,13 @@ async function verify(p, blogId, logNo, { shot } = {}) {
   const broken = [];
   for (let i = 0; i < n; i++) {
     await imgs.nth(i).scrollIntoViewIfNeeded();
-    await p.waitForTimeout(800);
-    if (!(await imgs.nth(i).evaluate((e) => e.naturalWidth > 1))) broken.push(i + 1);
+    // 큰 이미지는 흐린 미리보기 뒤에 늦게 뜨므로 최대 10초 기다린다.
+    let ok = false;
+    for (let t = 0; t < 20 && !ok; t++) {
+      await p.waitForTimeout(500);
+      ok = await imgs.nth(i).evaluate((e) => e.complete && e.naturalWidth > 1);
+    }
+    if (!ok) broken.push(i + 1);
   }
   if (shot) await p.screenshot({ path: shot, timeout: 15000 });
   return {
