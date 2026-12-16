@@ -49,11 +49,28 @@ async function closeHelp(p) {
 const popups = (p) =>
   p.locator(".se-popup").evaluateAll((a) => a.filter((e) => e.offsetParent).map((e) => e.innerText.trim().slice(0, 200)));
 
+// 빈 칸에 첫 글자가 들어갈 때 편집기가 다시 그려지며 커서가 튀므로, slowStart면 처음 몇 글자를 천천히 넣는다
+async function typeText(p, text, slowStart = false) {
+  let i = 0;
+  for (const ch of text) {
+    await p.keyboard.insertText(ch);
+    await p.waitForTimeout(slowStart && i++ < 5 ? 300 : 40);
+  }
+  await p.waitForTimeout(200);
+}
+
+// 입력된 본문이 원고와 같은지 확인
+async function checkBody(p, body) {
+  const got = clean((await p.locator(".se-section-text").allInnerTexts()).join(""));
+  const want = clean(body.filter((b) => typeof b === "string").join(""));
+  if (!got.endsWith(want)) throw new Error("본문이 원고와 달라요. 발행하지 말고 화면을 확인하세요.");
+}
+
 async function addBlocks(p, body) {
   for (let i = 0; i < body.length; i++) {
     const b = body[i];
     if (typeof b === "string") {
-      if (b) await p.keyboard.type(b, { delay: 15 });
+      if (b) await typeText(p, b, i === 0);
       // 바로 뒤가 이미지면 줄을 더 만들지 않는다 (이미지가 새 블록으로 들어감)
       if (i < body.length - 1 && typeof body[i + 1] === "string") await p.keyboard.press("Enter");
     } else {
@@ -80,6 +97,23 @@ async function summary(p, shot) {
   };
 }
 
+// 제목 입력. 편집기가 늦게 준비되면 앞 글자가 빠지므로, 들어간 값을 확인하고 다르면 다시 쓴다.
+async function setTitle(p, text) {
+  const title = p.locator(".se-section-documentTitle").first();
+  for (let i = 0; i < 3; i++) {
+    await title.locator(".se-text-paragraph").first().click({ timeout: 5000 });
+    await p.waitForTimeout(700);
+    await p.keyboard.press("End");
+    await p.keyboard.press("Shift+Home");
+    if (!["", "제목"].includes(clean(await title.innerText()))) await p.keyboard.press("Delete");
+    await p.waitForTimeout(600);
+    await typeText(p, text, true);
+    await p.waitForTimeout(400);
+    if (clean(await title.innerText()) === clean(text)) return;
+  }
+  throw new Error("제목이 제대로 입력되지 않았어요: " + (await title.innerText()).trim());
+}
+
 // 새 글 입력 (발행은 하지 않음)
 async function write(p, post, { shot, discardDraft = false } = {}) {
   if (!post.title) throw new Error("post.json에 title이 필요해요.");
@@ -97,10 +131,10 @@ async function write(p, post, { shot, discardDraft = false } = {}) {
   const title = p.locator(".se-section-documentTitle").first();
   const body = p.locator(".se-section-text").first();
   if (!["", "제목"].includes(clean(await title.innerText()))) return { stopped: "이미 작성 중인 제목이 있어요. 덮어쓰지 않았어요." };
-  await title.locator(".se-text-paragraph").first().click({ timeout: 5000 });
-  await p.keyboard.type(post.title, { delay: 20 });
+  await setTitle(p, post.title);
   await body.locator(".se-text-paragraph").first().click({ timeout: 5000 });
   await addBlocks(p, post.body);
+  await checkBody(p, post.body);
   return summary(p, shot);
 }
 
@@ -118,6 +152,7 @@ async function append(p, logNo, post, { shot } = {}) {
   await p.keyboard.press("Control+End");
   if (typeof post.body[0] === "string") await p.keyboard.press("Enter");
   await addBlocks(p, post.body);
+  await checkBody(p, post.body);
   return summary(p, shot);
 }
 
@@ -183,4 +218,4 @@ async function publish(p, post, { shot, keepVisibility = false } = {}) {
   return { published: true, settings: s.checked, ...(await verify(p, blogId, logNo, { shot })) };
 }
 
-module.exports = { status, loadPost, write, append, settings, publish, verify };
+module.exports = { status, loadPost, setTitle, checkBody, write, append, settings, publish, verify };
