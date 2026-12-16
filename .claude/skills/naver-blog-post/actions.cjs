@@ -1,0 +1,186 @@
+// 네이버 블로그 화면 조작 모음. 모든 함수는 Playwright page를 받아 동작한다. (naver-blog.cjs가 불러 씀)
+const fs = require("node:fs");
+const path = require("node:path");
+
+const VIS = { 전체공개: "전체공개", 이웃공개: "이웃공개", 서로이웃공개: "서로이웃공개", 비공개: "비공개" };
+const clean = (s) => s.replace(/[\s\u200b]/g, "");
+
+// 로그인 상태와 내 블로그 아이디 확인
+async function status(p) {
+  await p.goto("https://blog.naver.com/MyBlog.naver", { waitUntil: "load" });
+  await p.waitForTimeout(1500);
+  const u = new URL(p.url());
+  if (u.hostname !== "blog.naver.com") return { loggedIn: false, url: u.origin + u.pathname };
+  const blogId = u.searchParams.get("blogId") || u.pathname.split("/")[1];
+  return blogId && !/\.naver$/.test(blogId) ? { loggedIn: true, blogId } : { loggedIn: false, url: u.origin + u.pathname };
+}
+
+async function needLogin(p, want) {
+  const s = await status(p);
+  if (!s.loggedIn) throw new Error("로그인이 안 되어 있어요. 열린 창에서 사용자가 직접 로그인해야 해요.");
+  if (s.blogId !== want) throw new Error(`로그인된 블로그(${s.blogId})가 post.json의 blogId(${want})와 달라요. 어느 블로그에 쓸지 사용자에게 확인하세요.`);
+  return s.blogId;
+}
+
+// post.json 읽고 검사
+function loadPost(file) {
+  const post = JSON.parse(fs.readFileSync(file, "utf8"));
+  const dir = path.dirname(path.resolve(file));
+  if (!post.blogId) throw new Error("post.json에 blogId가 필요해요. status로 확인한 아이디를 사용자에게 확인받고 적으세요.");
+  if (!Array.isArray(post.body) || !post.body.length) throw new Error("post.json에 body 배열이 필요해요.");
+  post.body = post.body.map((b) => {
+    if (typeof b === "string") return b;
+    if (!b || !b.image) throw new Error('body 항목은 문자열 또는 {"image": "경로"} 여야 해요.');
+    const image = path.resolve(dir, b.image);
+    if (!fs.existsSync(image)) throw new Error("이미지가 없어요: " + image);
+    return { image };
+  });
+  post.visibility = post.visibility || "전체공개";
+  if (!VIS[post.visibility]) throw new Error("visibility는 " + Object.keys(VIS).join("/") + " 중 하나여야 해요.");
+  post.tags = (post.tags || []).map((t) => t.replace(/^#/, "").replace(/\s/g, ""));
+  return post;
+}
+
+async function closeHelp(p) {
+  const c = p.locator(".se-help-panel-close-button").first();
+  if ((await c.count()) && (await c.isVisible())) await c.click({ timeout: 5000 });
+}
+
+const popups = (p) =>
+  p.locator(".se-popup").evaluateAll((a) => a.filter((e) => e.offsetParent).map((e) => e.innerText.trim().slice(0, 200)));
+
+async function addBlocks(p, body) {
+  for (let i = 0; i < body.length; i++) {
+    const b = body[i];
+    if (typeof b === "string") {
+      if (b) await p.keyboard.type(b, { delay: 15 });
+      // 바로 뒤가 이미지면 줄을 더 만들지 않는다 (이미지가 새 블록으로 들어감)
+      if (i < body.length - 1 && typeof body[i + 1] === "string") await p.keyboard.press("Enter");
+    } else {
+      const before = await p.locator(".se-section-image img").count();
+      const wait = p.waitForEvent("filechooser", { timeout: 10000 });
+      await p.locator(".se-image-toolbar-button").first().click({ timeout: 5000 });
+      await (await wait).setFiles(b.image);
+      await p.locator(".se-section-image img").nth(before).waitFor({ timeout: 60000 });
+      await p.waitForTimeout(3000); // 업로드 마무리
+      await p.locator(".se-section-text .se-text-paragraph").last().click({ timeout: 5000 });
+      await p.keyboard.press("Control+End");
+    }
+  }
+}
+
+async function summary(p, shot) {
+  await p.waitForTimeout(800);
+  if (shot) await p.screenshot({ path: shot, timeout: 15000 });
+  return {
+    title: (await p.locator(".se-section-documentTitle").first().innerText()).trim(),
+    blocks: await p.locator(".se-component:not(.se-documentTitle)").evaluateAll((a) =>
+      a.map((e) => (e.classList.contains("se-image") ? "[이미지]" : e.innerText.trim()))),
+    screenshot: shot,
+  };
+}
+
+// 새 글 입력 (발행은 하지 않음)
+async function write(p, post, { shot, discardDraft = false } = {}) {
+  if (!post.title) throw new Error("post.json에 title이 필요해요.");
+  const blogId = await needLogin(p, post.blogId);
+  await p.goto(`https://blog.naver.com/${blogId}/postwrite`, { waitUntil: "load" });
+  await p.locator(".se-section-documentTitle").first().waitFor({ timeout: 20000 });
+  await p.waitForTimeout(3000);
+  const pop = await popups(p);
+  if (pop.length) {
+    if (!discardDraft || !/작성\s*중/.test(pop.join(" "))) return { stopped: "화면에 안내창이 떠 있어요. 내용을 사용자에게 보여 주고 물어보세요.", popup: pop };
+    await p.locator(".se-popup-button-cancel").first().click({ timeout: 5000 }); // 새 글로 시작
+    await p.waitForTimeout(1000);
+  }
+  await closeHelp(p);
+  const title = p.locator(".se-section-documentTitle").first();
+  const body = p.locator(".se-section-text").first();
+  if (!["", "제목"].includes(clean(await title.innerText()))) return { stopped: "이미 작성 중인 제목이 있어요. 덮어쓰지 않았어요." };
+  await title.locator(".se-text-paragraph").first().click({ timeout: 5000 });
+  await p.keyboard.type(post.title, { delay: 20 });
+  await body.locator(".se-text-paragraph").first().click({ timeout: 5000 });
+  await addBlocks(p, post.body);
+  return summary(p, shot);
+}
+
+// 이미 발행한 글의 맨 끝에 내용 덧붙이기 (발행은 하지 않음)
+async function append(p, logNo, post, { shot } = {}) {
+  if (!/^\d+$/.test(logNo || "")) throw new Error("글 번호(logNo)는 숫자여야 해요.");
+  const blogId = await needLogin(p, post.blogId);
+  await p.goto(`https://blog.naver.com/${blogId}/postupdate?logNo=${logNo}`, { waitUntil: "load" });
+  await p.locator(".se-section-documentTitle").first().waitFor({ timeout: 20000 });
+  await p.waitForTimeout(3000);
+  const pop = await popups(p);
+  if (pop.length) return { stopped: "화면에 안내창이 떠 있어요.", popup: pop };
+  await closeHelp(p);
+  await p.locator(".se-section-text .se-text-paragraph").last().click({ timeout: 5000 });
+  await p.keyboard.press("Control+End");
+  if (typeof post.body[0] === "string") await p.keyboard.press("Enter");
+  await addBlocks(p, post.body);
+  return summary(p, shot);
+}
+
+// 발행 설정 창을 열고 공개 범위·태그를 맞춘다 (아직 발행 전)
+async function settings(p, post, { shot, keepVisibility = false } = {}) {
+  if (!/\/(postwrite|postupdate)/.test(p.url())) throw new Error("글쓰기 화면이 아니에요. write나 append를 먼저 실행하세요.");
+  if (!(await p.locator('button[class*="confirm_btn"]').count())) {
+    await p.locator('button[class*="publish_btn"]').first().click({ timeout: 5000 });
+    await p.locator('button[class*="confirm_btn"]').waitFor({ timeout: 10000 });
+    await p.waitForTimeout(800);
+  }
+  if (!keepVisibility) await p.locator("label", { hasText: new RegExp(`^\\s*${post.visibility}\\s*$`) }).first().click({ timeout: 5000 });
+  for (const t of post.tags) {
+    const input = p.locator("#tag-input");
+    await input.click({ timeout: 5000 });
+    await p.keyboard.type(t, { delay: 20 });
+    await p.keyboard.press("Enter");
+    await p.waitForTimeout(300);
+  }
+  const checked = await p.locator("input:checked").evaluateAll((a) =>
+    a.map((e) => document.querySelector(`label[for="${e.id}"]`)?.innerText.trim()).filter(Boolean));
+  if (!keepVisibility && !checked.includes(post.visibility)) throw new Error("공개 범위가 원하는 값으로 바뀌지 않았어요: " + checked.join(", "));
+  if (shot) await p.screenshot({ path: shot, timeout: 15000 });
+  return { checked, screenshot: shot };
+}
+
+// 게시된 글을 다시 열어 확인
+async function verify(p, blogId, logNo, { shot } = {}) {
+  await p.goto(`https://blog.naver.com/PostView.naver?blogId=${blogId}&logNo=${logNo}`, { waitUntil: "load" });
+  await p.waitForTimeout(2000);
+  const imgs = p.locator(".se-main-container .se-image img");
+  const n = await imgs.count();
+  const broken = [];
+  for (let i = 0; i < n; i++) {
+    await imgs.nth(i).scrollIntoViewIfNeeded();
+    await p.waitForTimeout(800);
+    if (!(await imgs.nth(i).evaluate((e) => e.naturalWidth > 1))) broken.push(i + 1);
+  }
+  if (shot) await p.screenshot({ path: shot, timeout: 15000 });
+  return {
+    url: `https://blog.naver.com/${blogId}/${logNo}`,
+    title: (await p.locator(".se-title-text").allInnerTexts()).join(""),
+    text: (await p.locator(".se-main-container").allInnerTexts()).join("\n").replace(/\u200b/g, "").replace(/\n{3,}/g, "\n\n"),
+    images: n, brokenImages: broken, screenshot: shot,
+  };
+}
+
+// 실제 발행. 한 번만 누르고, 끝났는지 주소로 확인한다.
+async function publish(p, post, { shot, keepVisibility = false } = {}) {
+  const s = await settings(p, { ...post, tags: [] }, { keepVisibility });
+  const blogId = new URL(p.url()).pathname.split("/")[1];
+  if (blogId !== post.blogId) throw new Error(`열린 글쓰기 화면(${blogId})이 post.json의 blogId(${post.blogId})와 달라요. 발행하지 않았어요.`);
+  const oldLog = new URL(p.url()).searchParams.get("logNo");
+  await p.locator('button[class*="confirm_btn"]').click({ timeout: 5000 });
+  try {
+    await p.waitForURL((u) => !/\/(postwrite|postupdate)/.test(u.pathname), { timeout: 30000 });
+  } catch {
+    return { stopped: "발행 버튼을 눌렀지만 완료를 확인하지 못했어요. 다시 누르지 말고 블로그에서 먼저 확인하세요.", popup: await popups(p) };
+  }
+  await p.waitForTimeout(2000);
+  const logNo = oldLog || new URL(p.url()).searchParams.get("logNo") || (p.url().match(/\/(\d{6,})/) || [])[1];
+  if (!logNo) return { published: true, warning: "글 번호를 못 찾았어요.", url: p.url() };
+  return { published: true, settings: s.checked, ...(await verify(p, blogId, logNo, { shot })) };
+}
+
+module.exports = { status, loadPost, write, append, settings, publish, verify };
