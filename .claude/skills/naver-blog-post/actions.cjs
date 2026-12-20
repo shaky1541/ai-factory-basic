@@ -77,9 +77,9 @@ async function closeSidebar(p) {
 
 // 글 맨 끝으로 커서를 옮긴다. 이 편집기는 Ctrl+End가 듣지 않아 마지막 줄 끝을 클릭하고 End를 누른다.
 // 편집기가 커서를 직접 그리므로(.se-caret 등) 화면 좌표로 글 끝에 있는지 확인한다.
-async function toEnd(p) {
+async function toEnd(p, target) {
   await closeSidebar(p);
-  const last = p.locator(".se-section-text .se-text-paragraph").last();
+  const last = target || p.locator(".se-section-text .se-text-paragraph").last();
   for (let i = 0; i < 4; i++) {
     await last.scrollIntoViewIfNeeded();
     const box = await last.boundingBox();
@@ -99,7 +99,7 @@ async function toEnd(p) {
     });
     if (atEnd) return;
   }
-  throw new Error("커서를 글 맨 끝으로 옮기지 못했어요. 발행하지 말고 화면을 확인하세요.");
+  throw new Error("커서를 원하는 위치로 옮기지 못했어요. 발행하지 말고 화면을 확인하세요.");
 }
 
 async function addBlocks(p, body) {
@@ -151,6 +151,7 @@ async function setTitle(p, text) {
 
 // 새 글 입력 (발행은 하지 않음)
 async function write(p, post, { shot, discardDraft = false } = {}) {
+  if (post.after) return editDraft(p, post, { shot });
   if (!post.title) throw new Error("post.json에 title이 필요해요.");
   const blogId = await needLogin(p, post.blogId);
   await p.goto(`https://blog.naver.com/${blogId}/postwrite`, { waitUntil: "load" });
@@ -193,6 +194,55 @@ async function save(p, post, { shot } = {}) {
   if (shot) await p.screenshot({ path: shot, timeout: 15000 });
   if (!toast && before === after) return { stopped: "저장 버튼을 눌렀지만 저장됐는지 확인하지 못했어요. 캡처를 확인하세요.", before, after, popup: await popups(p), screenshot: shot };
   return { saved: true, title, countBefore: before, countAfter: after, screenshot: shot };
+}
+
+// 임시저장 목록에서 제목이 같은 글을 열고, after 문단 뒤에 body를 끼워 넣는다 (저장·발행 안 함)
+async function editDraft(p, post, { shot } = {}) {
+  const blogId = await needLogin(p, post.blogId);
+  await p.goto(`https://blog.naver.com/${blogId}/postwrite`, { waitUntil: "load" });
+  await p.locator(".se-section-documentTitle").first().waitFor({ timeout: 20000 });
+  await p.waitForTimeout(3000);
+  const pop = await popups(p);
+  if (pop.length) return { stopped: "화면에 안내창이 떠 있어요.", popup: pop };
+  await closeHelp(p);
+  await p.locator('button[class*="save_count"]').first().click({ timeout: 5000 });
+  await p.waitForTimeout(1500);
+  const item = p.getByText(post.title, { exact: true }).filter({ visible: true });
+  const n = await item.count();
+  if (n !== 1) {
+    if (shot) await p.screenshot({ path: shot, timeout: 15000 });
+    return { stopped: `임시저장 목록에서 같은 제목의 글이 ${n}개예요.`, popup: await popups(p), screenshot: shot };
+  }
+  await item.click({ timeout: 5000 });
+  await p.waitForTimeout(3000);
+  const ask = await popups(p);
+  if (clean(await p.locator(".se-section-documentTitle").first().innerText()) !== clean(post.title)) {
+    if (shot) await p.screenshot({ path: shot, timeout: 15000 });
+    return { stopped: "임시저장 글이 열리지 않았어요.", popup: ask, screenshot: shot };
+  }
+  return insert(p, post, { shot });
+}
+
+// 작성 중인 새 글에서 after와 똑같은 문단을 찾아 그 뒤에 글을 끼워 넣는다 (저장·발행 안 함)
+async function insert(p, post, { shot } = {}) {
+  if (!/\/postwrite/.test(p.url())) throw new Error("새 글쓰기 화면이 아니에요.");
+  const blogId = new URL(p.url()).pathname.split("/")[1];
+  if (blogId !== post.blogId) throw new Error(`열린 글쓰기 화면(${blogId})이 blogId(${post.blogId})와 달라요.`);
+  if (!post.after || post.body.some((b) => typeof b !== "string")) throw new Error("after 문단과 글자만 있는 body가 필요해요.");
+  const paras = p.locator(".se-section-text .se-text-paragraph");
+  const all = async () => (await paras.allInnerTexts()).map(clean);
+  const before = await all();
+  const at = before.flatMap((t, i) => (t === clean(post.after) ? [i] : []));
+  if (at.length !== 1) throw new Error(`after 문단이 ${at.length}개예요. 정확히 하나여야 해요.`);
+  await toEnd(p, paras.nth(at[0]));
+  for (const line of post.body) {
+    await p.keyboard.press("Enter");
+    await p.waitForTimeout(400);
+    if (line) await typeText(p, line, true);
+  }
+  const want = [...before.slice(0, at[0] + 1), ...post.body.map(clean), ...before.slice(at[0] + 1)].join("\n");
+  if ((await all()).join("\n") !== want) throw new Error("끼워 넣은 결과가 원고와 달라요. 저장하지 말고 화면을 확인하세요.");
+  return summary(p, shot);
 }
 
 // 이미 발행한 글의 맨 끝에 내용 덧붙이기 (발행은 하지 않음)
