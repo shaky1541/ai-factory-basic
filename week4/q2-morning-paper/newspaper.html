@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 공장장 일보 제1호</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Song+Myung&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Deg;src:local("Times New Roman"),local("Georgia");unicode-range:U+B0}
+:root{--paper:#f1f0eb;--ink:#1b1a18;--soft:#55524c;--up:#b3201f;--down:#1f4388}
+*{box-sizing:border-box;margin:0}
+body{background:#c9c6bf;color:var(--ink);font:400 16px/1.75 Deg,"Nanum Myeongjo",Batang,serif;word-break:keep-all;padding:32px 16px}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+a:focus-visible{outline:2px solid var(--up);outline-offset:3px}
+.page{max-width:1120px;margin:auto;background:var(--paper);padding:30px 40px 34px;box-shadow:0 3px 18px #0004}
+h1,h2,h3{line-height:1.22;font-weight:800;text-wrap:balance}
+.mast{text-align:center}
+.mast h1{font:400 clamp(44px,9.4vw,108px)/1.1 "Song Myung","Nanum Myeongjo",serif}
+.date{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 24px;border-top:4px solid;border-bottom:1px solid;margin-top:14px;padding:5px 2px;font-size:15px;font-weight:700}
+.lead{padding:24px 0 20px;text-align:center}
+.lead h2{font-size:clamp(34px,6.1vw,70px)}
+.lead p{font-size:clamp(17px,2vw,22px);font-weight:700;margin-top:12px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 292px;border-top:1px solid}
+.main{padding:20px 26px 22px 0}
+.side{border-left:1px solid;padding:20px 0 22px 26px}
+.pic{overflow:hidden;aspect-ratio:1114/772}
+figure img{display:block;width:106.3%;max-width:none;height:auto;margin:-4.2% 0 0 -3.2%;mix-blend-mode:multiply;filter:saturate(.75) brightness(1.08)}
+figcaption{font-size:15px;color:var(--soft);padding:8px 0 16px}
+figcaption b{color:var(--ink)}
+.cols{columns:3;column-gap:24px;column-rule:1px solid #1b1a1855;text-align:justify}
+.cols p,.low article p{word-break:normal}
+.cols p{text-indent:1em}
+.src{font-size:14px;margin-top:10px;font-weight:700}
+.src a{border-bottom:1px solid}
+.side h3{font-size:23px;border-bottom:3px solid;padding-bottom:6px;margin-bottom:10px}
+.side section+section{margin-top:28px}
+.day{display:grid;grid-template-columns:1fr auto;align-items:center;padding:9px 0;border-bottom:1px solid #1b1a1855}
+.day b{font-size:17px}.day span{display:block;font-size:14.5px;line-height:1.5;color:var(--soft)}
+.day strong{font-size:27px;white-space:nowrap}
+.note{font-size:14px;line-height:1.6;color:var(--soft);margin-top:9px}
+.tick{display:block;padding:9px 0;border-bottom:1px solid #1b1a1855}
+.tick div{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
+.tick b{font-size:17px}.tick strong{font-size:20px}
+.tick small{font-size:14px;color:var(--soft)}
+.tick em{font-style:normal;font-size:14px;font-weight:700}
+.up{color:var(--up)}.down{color:var(--down)}
+.low{display:grid;grid-template-columns:1fr 1fr 292px;border-top:3px solid}
+.low>*{padding:18px 26px 22px}
+.low>:first-child{padding-left:0}
+.low>:last-child{padding-right:0}
+.low>*+*{border-left:1px solid}
+.low h3{font-size:27px;margin-bottom:10px}
+.low p{text-align:justify}
+.low .src{text-align:left}
+.ad div{border:3px double;height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:16px}
+.ad h3{font-size:30px}.ad p{text-align:center}
+.luck{border-top:4px solid;border-bottom:1px solid;padding:12px 2px;font-size:18px}
+.luck b{margin-right:14px}
+.foot{font-size:14px;color:var(--soft);padding-top:10px}
+@media(max-width:900px){
+ body{padding:0}.page{padding:20px 18px 28px}
+ .body,.low{grid-template-columns:minmax(0,1fr)}
+ .main,.side,.low>*{padding:18px 0;border-left:0!important}
+ .side,.low>*+*{border-top:1px solid}
+ .cols{columns:auto 240px}
+}
+@media print{body{background:none;padding:0}.page{box-shadow:none}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="page">
+ <header class="mast">
+  <h1>AI 공장장 일보</h1>
+  <div class="date"><span>2026년 12월 20일 일요일</span><span>제1호</span><span>오후 1시 26분 취재</span></div>
+ </header>
+ <main>
+  <div class="lead">
+   <h2><a href="https://n.news.naver.com/mnews/article/018/0006428099" target="_blank" rel="noopener">40분 줄 선 머랭롤,<br>편의점엔 4900원</a></h2>
+   <p>백화점 1만2500원짜리와 직접 먹어 비교, 씹는 맛은 편의점이 또렷</p>
+  </div>
+  <div class="body">
+   <article class="main">
+    <figure>
+     <div class="pic"><img src="만평.png" width="1184" height="864" alt="만평. 왕좌에 앉은 딸기 머랭롤 앞에 지친 고양이들이 길게 줄을 섰고, 편의점 앞에서는 잠옷 차림 고양이가 초록색 머랭롤을 먹고 있다."></div>
+     <figcaption><b>오늘의 만평</b> “저기요, 그거 어디서 사셨어요?”</figcaption>
+    </figure>
+    <div class="cols">
+     <p>두쫀쿠와 버터떡 다음 유행은 머랭롤이다. 얇게 구운 머랭에 크림을 채워 돌돌 만 디저트로, 백화점에서 입소문을 타더니 편의점에도 나왔다.</p>
+     <p>이데일리 기자가 둘을 모두 사 먹었다. 신세계백화점 강남점 새들러하우스 제품은 1만2500원, CU 제품은 4900원으로 7600원 차이다. 백화점에서는 줄 끝이 매장에서 세 블록 뒤였고, 하나를 사는 데 40분이 걸렸다.</p>
+     <p>백화점 롤은 새콤한 요거트 크림에 큼직한 딸기가 씹힌다. 산 지 네 시간이 지나도 바스락했지만, 크림이 진해 둘이 나눠 먹기 좋다고 했다.</p>
+     <p>편의점 롤은 피스타치오 크림을 넣었다. 머랭 씹는 재미는 오히려 더 또렷했다. 다만 속이 크림뿐이라 먹다 보면 단조롭다는 평이다.</p>
+    </div>
+    <p class="src"><a href="https://n.news.naver.com/mnews/article/018/0006428099" target="_blank" rel="noopener">이데일리 기사 네이버에서 보기</a></p>
+   </article>
+   <aside class="side">
+    <section>
+     <h3><a href="https://search.naver.com/search.naver?query=%EC%84%9C%EC%B4%88%EA%B5%AC%20%EC%9E%A0%EC%9B%90%EB%8F%99%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">잠원동 날씨</a></h3>
+     <div class="day"><div><b>오늘</b><span>종일 흐림<br>강수확률 30%</span></div><strong>-6° / 3°</strong></div>
+     <div class="day"><div><b>내일</b><span>맑다가 구름많음<br>강수확률 10~20%</span></div><strong>-4° / 2°</strong></div>
+     <p class="note">오후 1시 26분 현재 1.4°, 체감 -0.3°. 미세먼지 좋음, 초미세먼지 보통. 기상청 기준.</p>
+    </section>
+    <section>
+     <h3>오늘의 시세</h3>
+     <a class="tick" href="https://finance.naver.com/item/main.naver?code=005930" target="_blank" rel="noopener"><div><b>삼성전자</b><strong>177,800원</strong></div><div><small>12/18 종가</small><em class="down">▼ 1,200 (-0.67%)</em></div></a>
+     <a class="tick" href="https://search.naver.com/search.naver?query=%EC%97%94%EB%B9%84%EB%94%94%EC%95%84%20%EC%A3%BC%EA%B0%80" target="_blank" rel="noopener"><div><b>엔비디아</b><strong>141.22달러</strong></div><div><small>12/18 마감</small><em class="up">▲ 3.45 (+2.50%)</em></div></a>
+     <a class="tick" href="https://search.naver.com/search.naver?query=%EB%B9%84%ED%8A%B8%EC%BD%94%EC%9D%B8%20%EC%8B%9C%EC%84%B8" target="_blank" rel="noopener"><div><b>비트코인</b><strong>63,046,000원</strong></div><div><small>업비트</small><em class="down">▼ 901,000 (-1.41%)</em></div></a>
+     <p class="note">12월 20일 오후 1시 26분 조회. 누르면 네이버로 간다. 재미와 참고용이며, 투자 전에는 증권사 앱에서 다시 확인할 것.</p>
+    </section>
+   </aside>
+  </div>
+  <div class="low">
+   <article>
+    <h3><a href="https://n.news.naver.com/mnews/article/003/0014394304" target="_blank" rel="noopener">137년 된 프랑스 빵집, 광화문 상륙</a></h3>
+    <p>프랑스 베이커리 ‘폴’이 18일 광화문D타워 3층에 한국 첫 매장을 열었다. 1889년에 시작해 58개국에서 870곳 넘게 운영한다. 크루아상과 에스카르고는 물론, 한국에서만 파는 치즈 생면 파스타도 있다.</p>
+    <p class="src"><a href="https://n.news.naver.com/mnews/article/003/0014394304" target="_blank" rel="noopener">뉴시스 기사 네이버에서 보기</a></p>
+   </article>
+   <article>
+    <h3><a href="https://n.news.naver.com/mnews/article/003/0014394456" target="_blank" rel="noopener">딸기 철 왔다, 카페마다 신메뉴</a></h3>
+    <p>설빙은 생딸기를 통째로 품은 찹쌀떡을 빙수에 올렸다. 더벤티는 딸기 음료 4종과 크림도넛을, 이디야는 딸기와 말차를 층층이 담은 ‘메리베리 말차’를 내놨다.</p>
+    <p class="src"><a href="https://n.news.naver.com/mnews/article/003/0014394456" target="_blank" rel="noopener">뉴시스 기사 네이버에서 보기</a></p>
+   </article>
+   <aside class="ad"><div><p>광고</p><h3>이 자리<br>비었습니다</h3><p>편집장에게 말만 하면<br>무료로 실어 드림</p></div></aside>
+  </div>
+ </main>
+ <p class="luck"><b>오늘의 운세</b>줄이 길면 옆 가게를 보라. 뜻밖의 단맛이 그곳에 있다.</p>
+ <p class="foot">운세와 광고는 재미로 지었고, 만평은 AI가 그렸습니다.</p>
+</div>
+</body>
+</html>
