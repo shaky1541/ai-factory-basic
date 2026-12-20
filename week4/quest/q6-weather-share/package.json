@@ -1,0 +1,10 @@
+{
+  "name": "weather-share",
+  "version": "1.0.0",
+  "private": true,
+  "description": "오늘 뭐 입지? 내 옷장에서 골라 주는 우리 동네 날씨앱",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "express": "^5.1.0" }
+}

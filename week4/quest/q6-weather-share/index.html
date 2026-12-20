@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘 뭐 입지? 우리 동네 날씨</title>
+<meta name="description" content="햄스터, 토끼, 고양이가 지금 날씨에 입을 옷을 골라 줘요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="오늘 뭐 입지? 우리 동네 날씨">
+<meta property="og:description" content="햄스터, 토끼, 고양이가 지금 날씨에 입을 옷을 골라 줘요.">
+<meta property="og:image" content="__ORIGIN__/images/snow.jpg">
+<meta property="og:url" content="__ORIGIN__/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐹</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root { --sky:#b9dcea; --ink:#23333b; --soft:#5a6b73; --paper:#fffdf8; --line:#e6e0d3; --accent:#c8322b; }
+  [data-scene=cloudy] { --sky:#c3d0d5; }
+  [data-scene=rain] { --sky:#9aa9b1; }
+  [data-scene=snow] { --sky:#c3cbef; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--sky); color:var(--ink); min-height:100vh;
+    font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; word-break:keep-all; }
+  .app { max-width:480px; margin:0 auto; padding-bottom:calc(28px + env(safe-area-inset-bottom)); }
+  h1,h2,.num,.say b { font-family:Jua,system-ui,sans-serif; font-weight:400; }
+  button,select { font:inherit; color:inherit; cursor:pointer; min-height:44px; border:0; border-radius:14px; background:var(--paper); padding:0 14px; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+  header { display:flex; gap:8px; align-items:center; padding:12px 16px; }
+  header h1 { font-size:21px; margin-right:auto; }
+  .stage { position:relative; aspect-ratio:1/.92; overflow:hidden; }
+  .stage img { width:100%; height:100%; object-fit:cover; object-position:50% 70%; display:block; transition:filter .6s; }
+  [data-scene=cloudy] .stage img { filter:saturate(.55) brightness(.93); }
+  [data-night=true] .stage img { filter:brightness(.72) saturate(.8) hue-rotate(8deg); }
+  .stage canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .badge { position:absolute; left:16px; top:12px; background:var(--ink); color:#fff; border-radius:8px; padding:2px 10px; font-size:14px; }
+
+  main { position:relative; background:var(--paper); border-radius:26px 26px 0 0; margin-top:-26px; padding:20px 20px 24px; }
+  .now { display:flex; align-items:center; gap:16px; }
+  .now .num { font-size:76px; line-height:1; }
+  .now p { color:var(--soft); }
+  .now p:first-child { color:var(--ink); font-size:19px; font-weight:700; }
+  .hi { color:#b3261e; } .lo { color:#1f5fae; }
+
+  .say { list-style:none; padding:0; margin:20px 0 0; display:grid; gap:12px; }
+  .say li { display:grid; grid-template-columns:60px 1fr; gap:12px; align-items:center; }
+  .face { width:60px; height:60px; border-radius:50%; background-size:420%; border:2px solid var(--line); }
+  .bubble { text-wrap:pretty; background:#f3eee2; border-radius:4px 18px 18px 18px; padding:11px 15px; }
+  .bubble b { display:block; font-size:20px; line-height:1.3; }
+  .bubble span { color:var(--soft); font-size:15px; }
+  .say li:first-child .bubble { background:var(--ink); color:#fff; }
+  .say li:first-child b { font-size:25px; }
+  .say li:first-child span { color:#d3dde1; }
+
+  h2 { font-size:18px; margin:26px 0 8px; }
+  .hours { list-style:none; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding:4px 0 8px; margin:0 -20px; padding-inline:20px; }
+  .hours::-webkit-scrollbar { display:none; }
+  .hours li { flex:0 0 62px; text-align:center; font-size:14px; color:var(--soft); }
+  .hours i { font-style:normal; font-size:26px; display:block; line-height:1.4; }
+  .hours .num { color:var(--ink); font-size:19px; display:block; }
+  .facts { display:flex; justify-content:space-between; border-top:1px solid var(--line); margin-top:14px; padding-top:14px; font-size:14px; color:var(--soft); }
+  .facts b { display:block; color:var(--ink); font-size:16px; }
+  .share { width:100%; min-height:54px; margin-top:22px; background:var(--accent); color:#fff; font-family:Jua,system-ui,sans-serif; font-size:19px; }
+  .note { text-align:center; font-size:13px; color:var(--soft); margin-top:14px; }
+  .msg { text-align:center; padding:36px 0; }
+  .msg button { background:var(--ink); color:#fff; margin-top:14px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body data-scene="sunny">
+<div class="app">
+  <header>
+    <h1>오늘 뭐 입지?</h1>
+    <select id="town" aria-label="동네 고르기"></select>
+    <button id="here" aria-label="내 위치 날씨 보기">📍</button>
+  </header>
+  <div class="stage">
+    <img id="pic" src="images/sunny.jpg" alt="">
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <span class="badge" id="badge" hidden>미리보기</span>
+  </div>
+  <main>
+    <div class="msg" id="msg" role="status">창밖을 보고 올게요…</div>
+    <div id="view" hidden>
+      <div class="now">
+        <div class="num" id="temp"></div>
+        <div><p id="sky"></p><p id="range"></p><p id="feels"></p></div>
+      </div>
+      <ul class="say" id="say"></ul>
+      <h2>앞으로 24시간</h2>
+      <ul class="hours" id="hours" tabindex="0" aria-label="3시간 간격 예보"></ul>
+      <div class="facts" id="facts"></div>
+    </div>
+    <button class="share" id="share">단톡방에 돌리기</button>
+    <p class="note" id="note">날씨: OpenWeather, 오늘 최고·최저: Open-Meteo</p>
+  </main>
+</div>
+<script>
+// 동네를 더하려면 여기에 한 줄씩 넣으면 돼요: 주소용 이름: [보이는 이름, 위도, 경도]
+const TOWNS = {
+  seoul: ['서울', 37.57, 126.98], bundang: ['분당', 37.38, 127.12], ilsan: ['일산', 37.66, 126.77],
+  suwon: ['수원', 37.26, 127.03], incheon: ['인천', 37.46, 126.71], chuncheon: ['춘천', 37.88, 127.73],
+  gangneung: ['강릉', 37.75, 128.88], daejeon: ['대전', 36.35, 127.38], daegu: ['대구', 35.87, 128.60],
+  jeonju: ['전주', 35.82, 127.15], gwangju: ['광주', 35.16, 126.85], busan: ['부산', 35.18, 129.08], jeju: ['제주', 33.50, 126.53],
+};
+// 그림 안에서 세 친구의 얼굴 위치 (가로 %, 세로 %)
+const FACES = {
+  sunny: [[20, 57], [51, 57], [82, 56]], rain: [[21, 54], [52, 56], [81, 49]], snow: [[20, 57], [50, 53], [80, 58]],
+};
+const ALT = {
+  sunny: '꽃 언덕에서 햇볕을 쬐는 햄스터, 토끼, 고양이 펠트 인형',
+  rain: '비 오는 날 우비와 빨간 우산을 챙긴 햄스터, 토끼, 고양이 펠트 인형',
+  snow: '눈밭에서 패딩과 목도리를 두른 햄스터, 토끼, 고양이 펠트 인형',
+};
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const preview = ['sunny', 'cloudy', 'rain', 'snow'].find((s) => s === params.get('preview'));
+let town = TOWNS[params.get('town')] ? params.get('town') : 'seoul';
+let here = null, latest = null, asked = 0;
+
+// 받침이 있으면 앞말, 없으면 뒷말
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+const deg = (t) => `${Math.round(t) || 0}°`;
+const hourName = (h) => h === 0 ? '밤 12시' : h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : h < 18 ? `오후 ${h - 12}시` : `저녁 ${h - 12}시`;
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+function outfitLine(o) {
+  if (!o.items.length) return '옷장이 비었어요!';
+  return o.layered ? `${o.items[0]} 위에 ${o.items[1]}!` : `오늘은 ${josa(o.items.join(', '), '이에요', '예요')}!`;
+}
+function outfitWhy(d) {
+  const gap = Math.round(d.feels) - Math.round(d.temp);
+  if (gap <= -3) return `바람 때문에 ${deg(d.feels)}처럼 느껴져요. 한 겹 더요.`;
+  if (d.max - d.min >= 10) return `하루에 ${Math.round(d.max - d.min)}도나 오르내려요. 겉옷을 챙겨요.`;
+  if (d.temp < 0) return '볼주머니까지 꽁꽁 여미고 나가요.';
+  return `지금 ${deg(d.temp)}, 내 옷장에서 골랐어요.`;
+}
+function umbrellaLines(u) {
+  if (!u) return ['우산은 두고 가요', '12시간 안에 비나 눈 소식이 없어요. 두 손이 가볍네요.'];
+  const what = u.kind === 'snow' ? '눈' : '비';
+  if (u.now) return ['우산 꼭 챙겨요', u.kind === 'snow' ? '지금 눈이 와요. 미끄러우니 살금살금 걸어요.' : '지금 비가 와요. 제 우산은 셋이서 꽉 찼어요.'];
+  return ['우산 챙겨 나가요', `${hourName(u.hour)}쯤 ${josa(what, '이', '가')} 올 확률이 ${u.pop}%예요.`];
+}
+
+function render(d) {
+  const scene = preview ?? d.scene;
+  const pic = scene === 'cloudy' ? 'sunny' : scene;
+  document.body.dataset.scene = scene;
+  document.body.dataset.night = !preview && d.night;
+  $('badge').hidden = !preview;
+  $('pic').src = `images/${pic}.jpg`; $('pic').alt = ALT[pic];
+  $('temp').textContent = deg(d.temp);
+  $('sky').textContent = `${here ? '내 위치' : TOWNS[town][0]}, ${d.text}`;
+  $('range').replaceChildren(`${d.rangeLabel} `, el('span', `최고 ${deg(d.max)}`, 'hi'), ' ', el('span', `최저 ${deg(d.min)}`, 'lo'));
+  $('feels').textContent = `체감 ${deg(d.feels)}, ${d.time} 기준`;
+
+  const c = d.commute;
+  const lines = [['햄스터', outfitLine(d.outfit), outfitWhy(d)], ['토끼', ...umbrellaLines(d.umbrella)]];
+  if (c) lines.push(['고양이', `내일 아침 9시엔 ${deg(c.temp)}`,
+    `${c.text}${c.pop >= 30 ? `, 비·눈 확률 ${c.pop}%` : ''}. ${c.outfit.items.length ? `${josa(c.outfit.items.join(', '), '을', '를')} 꺼내 놓고 자요.` : ''}`]);
+  $('say').replaceChildren(...lines.map(([who, main, sub], i) => {
+    const li = el('li'), face = el('div', null, 'face'), b = el('div', null, 'bubble');
+    const [x, y] = FACES[pic][i], z = 4.2, pos = (p) => Math.max(0, Math.min(100, (p / 100 * z - .5) / (z - 1) * 100));
+    face.style.cssText = `background-image:url(images/${pic}.jpg);background-position:${pos(x)}% ${pos(y)}%`;
+    face.setAttribute('role', 'img'); face.setAttribute('aria-label', who);
+    b.append(el('b', main), el('span', sub)); li.append(face, b); return li;
+  }));
+  $('hours').replaceChildren(...d.next.map((s) => {
+    const li = el('li', `${s.hour}시`), i = el('i', s.icon); i.title = s.text;
+    li.append(i, el('span', deg(s.temp), 'num'), `${s.pop}%`); return li;
+  }));
+  $('facts').replaceChildren(...[['미세먼지', d.air ?? '정보 없음'], ['습도', `${d.humidity}%`], ['바람', `${d.wind.toFixed(1)}m/s`]]
+    .map(([k, v]) => { const p = el('div', k); p.append(el('b', v)); return p; }));
+  $('msg').hidden = true; $('view').hidden = false;
+  weatherFx(scene);
+}
+
+async function load() {
+  const turn = ++asked;
+  const [lat, lon] = here ?? TOWNS[town].slice(1);
+  try {
+    const r = await fetch(`api/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message);
+    if (turn === asked) render(latest = d);
+  } catch (e) {
+    if (turn !== asked) return;
+    latest = null;
+    const again = el('button', '다시 보기'); again.onclick = load;
+    $('msg').replaceChildren(el('p', /[가-힣]/.test(e.message) ? e.message : '인터넷 연결을 확인해 주세요.'), again);
+    $('msg').hidden = false; $('view').hidden = true; weatherFx('');
+  }
+}
+
+// 비나 눈이 오면 그림 위에도 내려요 (움직임 줄이기를 켠 사람에게는 멈춰 둬요)
+let raf = 0;
+function weatherFx(scene) {
+  cancelAnimationFrame(raf);
+  const cv = $('fx'), g = cv.getContext('2d'), W = cv.width = cv.clientWidth * 2, H = cv.height = cv.clientHeight * 2;
+  if ((scene !== 'rain' && scene !== 'snow') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const snow = scene === 'snow';
+  const drops = Array.from({ length: snow ? 60 : 80 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: .5 + Math.random(), p: Math.random() * 6.3 }));
+  let last = performance.now();
+  (function tick(t) {
+    const dt = Math.min(50, Math.max(0, t - last)) / 16; last = t;
+    g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.9)'; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2;
+    for (const d of drops) {
+      d.y += d.s * (snow ? 2 : 17) * dt; if (snow) d.x += Math.sin(t / 900 + d.p) * .7 * dt;
+      if (d.y > H) { d.y = -20; d.x = Math.random() * W; }
+      g.beginPath();
+      if (snow) { g.arc(d.x, d.y, d.s * 5, 0, 7); g.fill(); } else { g.moveTo(d.x, d.y); g.lineTo(d.x, d.y + d.s * 26); g.stroke(); }
+    }
+    raf = requestAnimationFrame(tick);
+  })(last);
+}
+
+function fillTowns() {
+  $('town').replaceChildren(...(here ? [new Option('내 위치', 'here')] : []), ...Object.entries(TOWNS).map(([k, v]) => new Option(v[0], k)));
+  $('town').value = here ? 'here' : town;
+}
+$('town').onchange = (e) => {
+  if (e.target.value === 'here') return;
+  town = e.target.value; here = null; fillTowns();
+  params.set('town', town); history.replaceState(null, '', `?${params}`); load();
+};
+const tell = (t) => { $('note').textContent = t; };
+$('here').onclick = () => {
+  if (!navigator.geolocation) return tell('이 브라우저는 위치를 쓸 수 없어요. 동네를 골라 주세요.');
+  navigator.geolocation.getCurrentPosition(
+    (p) => { here = [p.coords.latitude, p.coords.longitude]; fillTowns(); load(); },
+    () => tell('위치를 알 수 없어요. 동네를 직접 골라 주세요.'), { timeout: 10000 });
+};
+$('share').onclick = async () => {
+  const url = `${location.origin}/?town=${town}`; // 내 위치 좌표는 공유하지 않아요
+  const text = latest && !here ? `지금 ${TOWNS[town][0]} ${deg(latest.temp)}, ${outfitLine(latest.outfit)}` : '오늘 뭐 입지? 우리 동네 날씨 보러 와요';
+  try {
+    if (navigator.share) return await navigator.share({ title: document.title, text, url });
+    await navigator.clipboard.writeText(`${text}\n${url}`); tell('복사했어요. 단톡방에 붙여 넣어 주세요.');
+  } catch (e) { if (e.name !== 'AbortError') tell(`이 주소를 복사해 주세요: ${url}`); }
+};
+fillTowns(); load();
+</script>
+</body>
+</html>
