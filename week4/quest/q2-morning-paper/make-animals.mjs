@@ -2,7 +2,7 @@
 // 사용: node make-animals.mjs   (키는 저장소 루트 .env 의 FAL_KEY)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { generate, falKey } from "../../week2/quest2-2/tone.mjs";
+import { generate, falKey } from "../../../week2/quest2-2/tone.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.APPDATA + "/npm/node_modules/playwright");
 const raw = "_drafts/동물_원본.png", cut = "_drafts/동물_누끼.png";
