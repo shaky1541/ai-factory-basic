@@ -28,4 +28,10 @@
 2. `npm install` 후 `node server.js` → http://localhost:3009
 3. 배포: `node deploy.mjs` (Vercel 로그인 필요)
 
+## 에이전트와의 대화
+
+동네, 옷장, 캐릭터를 정하고 그림 3장과 앱을 만드는 대화예요.
+
+![동네와 옷장, 캐릭터를 정하는 대화](<screenshots/스크린샷 2026-12-20 161804.png>)
+
 에이전트에게 한 말은 [PROMPTS.md](PROMPTS.md)에 있어요.
