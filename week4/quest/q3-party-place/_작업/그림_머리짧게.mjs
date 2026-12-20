@@ -1,7 +1,7 @@
 // 5차 그림에서 교수님 머리만 짧게 다듬어요. (6차는 "crop, flatter"라고 적었더니 바가지머리가 돼서 7차에서 고침)
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generate } from "../../../week2/quest2-2/tone.mjs";
+import { generate } from "../../../../week2/quest2-2/tone.mjs";
 const f = (n) => fileURLToPath(new URL("시안/" + n, import.meta.url));
 const outPath = f("7차.png");
 if (existsSync(outPath)) { console.log("이미 있어요. 덮어쓰지 않아요."); process.exit(); }

@@ -1,7 +1,7 @@
 // 밑그림(오른쪽 남자와 같은 머리)에서 안경만 더하고 앞머리를 조금 짧게 해요.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generate } from "../../../week2/quest2-2/tone.mjs";
+import { generate } from "../../../../week2/quest2-2/tone.mjs";
 const f = (n) => fileURLToPath(new URL("시안/" + n, import.meta.url));
 const outPath = f("9차.png");
 if (existsSync(outPath)) { console.log("이미 있어요. 덮어쓰지 않아요."); process.exit(); }

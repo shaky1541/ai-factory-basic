@@ -1,7 +1,7 @@
 // 초대장 배경 1장 (Nano Banana). 사진은 보내지 않고 특징만 글로 적어요. 이미 있으면 다시 만들지 않아요.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generate } from "../../../week2/quest2-2/tone.mjs";
+import { generate } from "../../../../week2/quest2-2/tone.mjs";
 const outPath = fileURLToPath(new URL("../초대장_배경.png", import.meta.url));
 if (existsSync(outPath)) { console.log("이미 있어요. 덮어쓰지 않아요."); process.exit(); }
 export const prompt = "Exactly four cute handmade clay characters, all adults, sitting together around a small wooden table at a cosy outdoor street-food tent on a snowy winter night, facing the viewer. " +

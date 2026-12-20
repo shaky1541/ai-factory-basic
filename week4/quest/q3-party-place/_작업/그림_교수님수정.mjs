@@ -1,7 +1,7 @@
 // 1차 클레이 그림을 참고로 넣어 교수님 캐릭터만 고쳐요. 실제 사진은 보내지 않아요.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generate } from "../../../week2/quest2-2/tone.mjs";
+import { generate } from "../../../../week2/quest2-2/tone.mjs";
 const f = (n) => fileURLToPath(new URL("../" + n, import.meta.url));
 const outPath = f("_작업/시안/4차_학사모.png");
 if (existsSync(outPath)) { console.log("이미 있어요. 덮어쓰지 않아요."); process.exit(); }

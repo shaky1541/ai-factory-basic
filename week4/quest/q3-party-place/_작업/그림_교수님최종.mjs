@@ -1,7 +1,7 @@
 // 밑그림.py 가 만든 밑그림에서 교수님에게 안경과 넘긴 머리만 더해요. 실제 사진은 보내지 않아요.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { generate } from "../../../week2/quest2-2/tone.mjs";
+import { generate } from "../../../../week2/quest2-2/tone.mjs";
 const f = (n) => fileURLToPath(new URL("시안/" + n, import.meta.url));
 const outPath = f("5차.png");
 if (existsSync(outPath)) { console.log("이미 있어요. 덮어쓰지 않아요."); process.exit(); }
