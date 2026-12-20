@@ -3,6 +3,7 @@
 //   open                          브라우저 창 열기 (사용자가 직접 로그인)
 //   status                        로그인 여부·블로그 아이디 확인
 //   write <post.json> [--discard-draft]   새 글 입력 (발행 안 함)
+//   save <post.json>              입력한 새 글을 임시저장만 하기 (발행 안 함)
 //   append <logNo> <post.json>    발행한 글 끝에 덧붙이기 (발행 안 함)
 //   settings <post.json> [--keep-visibility]  발행 설정 창에서 공개 범위·태그 맞추기 (발행 안 함)
 //   publish <post.json> [--keep-visibility]   실제 발행
@@ -19,7 +20,7 @@ const { spawn } = require("node:child_process");
 
 const SESSION = path.join(os.tmpdir(), "naver-blog-session.json");
 const ACTIONS = path.join(__dirname, "actions.cjs");
-const COMMANDS = ["status", "write", "append", "settings", "publish", "verify", "close"];
+const COMMANDS = ["status", "write", "save", "append", "settings", "publish", "verify", "close"];
 
 function pw() {
   for (const m of ["playwright", path.join(process.env.APPDATA || "", "npm", "node_modules", "playwright")]) {
@@ -34,7 +35,7 @@ async function run(browser, ctx, cmd, rest) {
   const flag = (f) => rest.includes(f);
   const pos = rest.filter((a) => !a.startsWith("--"));
   const file = cmd === "append" ? pos[1] : pos[0];
-  const post = ["write", "append", "settings", "publish"].includes(cmd) ? A.loadPost(file) : null;
+  const post = ["write", "save", "append", "settings", "publish"].includes(cmd) ? A.loadPost(file) : null;
   const shot = post ? path.join(path.dirname(file), `_${cmd}.png`) : path.join(os.tmpdir(), "naver-blog-verify.png");
   const tabs = ctx.pages();
   const p = tabs.find((t) => /\/(postwrite|postupdate)/.test(t.url())) || tabs[tabs.length - 1] || (await ctx.newPage());
@@ -42,6 +43,7 @@ async function run(browser, ctx, cmd, rest) {
   const keepVisibility = flag("--keep-visibility");
   if (cmd === "status") return A.status(p);
   if (cmd === "write") return A.write(p, post, { shot, discardDraft: flag("--discard-draft") });
+  if (cmd === "save") return A.save(p, post, { shot });
   if (cmd === "append") return A.append(p, pos[0], post, { shot });
   if (cmd === "settings") return A.settings(p, post, { shot, keepVisibility });
   if (cmd === "publish") return A.publish(p, post, { shot, keepVisibility });

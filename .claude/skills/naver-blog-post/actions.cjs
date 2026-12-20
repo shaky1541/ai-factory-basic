@@ -66,14 +66,26 @@ async function checkBody(p, body) {
   if (!got.endsWith(want)) throw new Error("본문이 원고와 달라요. 발행하지 말고 화면을 확인하세요.");
 }
 
+// 이미지를 올리면 오른쪽 패널이 열려 본문을 가릴 때가 있어 닫는다
+async function closeSidebar(p) {
+  const btn = p.locator('.se-sidebar button[class*="close"]');
+  for (let i = 0; i < (await btn.count()); i++)
+    if (await btn.nth(i).isVisible()) { await btn.nth(i).click({ timeout: 3000 }); await p.waitForTimeout(500); break; }
+  const left = await p.locator(".se-sidebar button").evaluateAll((a) => a.filter((e) => e.offsetParent).map((e) => e.className + "|" + e.innerText.trim().slice(0, 15)).slice(0, 15));
+  p.__sidebar = left; // 클릭이 막히면 오류 메시지에 보여 준다
+}
+
 // 글 맨 끝으로 커서를 옮긴다. 이 편집기는 Ctrl+End가 듣지 않아 마지막 줄 끝을 클릭하고 End를 누른다.
 // 편집기가 커서를 직접 그리므로(.se-caret 등) 화면 좌표로 글 끝에 있는지 확인한다.
 async function toEnd(p) {
+  await closeSidebar(p);
   const last = p.locator(".se-section-text .se-text-paragraph").last();
   for (let i = 0; i < 4; i++) {
     await last.scrollIntoViewIfNeeded();
     const box = await last.boundingBox();
-    await last.click({ position: { x: box.width - 3, y: box.height - 6 }, timeout: 5000 });
+    await last.click({ position: { x: box.width - 3, y: box.height - 6 }, timeout: 5000 }).catch((e) => {
+      throw new Error("본문을 클릭하지 못했어요. 열린 패널 버튼: " + JSON.stringify(p.__sidebar || []) + " / " + e.message.split("\n")[0]);
+    });
     await p.waitForTimeout(600);
     await p.keyboard.press("End");
     await p.waitForTimeout(500);
@@ -159,6 +171,28 @@ async function write(p, post, { shot, discardDraft = false } = {}) {
   await addBlocks(p, post.body);
   await checkBody(p, post.body);
   return summary(p, shot);
+}
+
+// 임시저장만 한다 (발행 버튼은 건드리지 않음). 안내 문구나 저장 개수 변화로 저장됐는지 확인한다.
+async function save(p, post, { shot } = {}) {
+  if (!/\/postwrite/.test(p.url())) throw new Error("새 글쓰기 화면이 아니에요. write를 먼저 실행하세요.");
+  const blogId = new URL(p.url()).pathname.split("/")[1];
+  if (blogId !== post.blogId) throw new Error(`열린 글쓰기 화면(${blogId})이 post.json의 blogId(${post.blogId})와 달라요. 저장하지 않았어요.`);
+  const title = (await p.locator(".se-section-documentTitle").first().innerText()).trim();
+  if (clean(title) !== clean(post.title)) throw new Error("화면의 제목이 post.json과 달라요. 저장하지 않았어요: " + title);
+  await checkBody(p, post.body);
+  const btn = p.locator('button[class*="save_btn"]').first();
+  const label = (await btn.innerText()).trim();
+  if (!/^저장/.test(label)) throw new Error("저장 버튼을 찾지 못했어요: " + label);
+  const count = async () => (await p.locator('button[class*="save_count"]').allInnerTexts()).join("").trim();
+  const before = await count();
+  await btn.click({ timeout: 5000 });
+  const toast = await p.getByText(/저장(이\s*)?(완료|되었)/).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await p.waitForTimeout(700); // 저장 개수는 조금 늦게 바뀐다
+  const after = await count();
+  if (shot) await p.screenshot({ path: shot, timeout: 15000 });
+  if (!toast && before === after) return { stopped: "저장 버튼을 눌렀지만 저장됐는지 확인하지 못했어요. 캡처를 확인하세요.", before, after, popup: await popups(p), screenshot: shot };
+  return { saved: true, title, countBefore: before, countAfter: after, screenshot: shot };
 }
 
 // 이미 발행한 글의 맨 끝에 내용 덧붙이기 (발행은 하지 않음)
@@ -251,4 +285,4 @@ async function publish(p, post, { shot, keepVisibility = false } = {}) {
   return { published: true, settings: s.checked, ...(await verify(p, blogId, logNo, { shot })) };
 }
 
-module.exports = { status, loadPost, setTitle, checkBody, write, append, settings, publish, verify };
+module.exports = { status, loadPost, setTitle, checkBody, write, save, append, settings, publish, verify };
