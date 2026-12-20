@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PROJECT = "oneul-mwo-ipji", NAME = "OPENWEATHER_API_KEY";
+const PROJECT = "hamtonyang-weather", NAME = "OPENWEATHER_API_KEY";
 const here = dirname(fileURLToPath(import.meta.url));
 const key = readFileSync(join(here, "../../../.env"), "utf8").match(new RegExp(`^${NAME}=(.*)$`, "m"))?.[1]?.trim().replace(/^["']|["']$/g, "");
 if (!key) throw new Error(`.env 에 ${NAME} 가 없어요`);
