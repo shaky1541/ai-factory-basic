@@ -54,7 +54,6 @@ const last = cards[4], save = last.lines[last.lines.length - 1];
 const html = `<!doctype html><html lang="ko"><meta charset="utf-8"><title>카드뉴스</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=block" rel="stylesheet">
 <style>
-:root{--cat:url("data:image/png;base64,${fs.readFileSync(at("표지배경.png")).toString("base64")}")}
 *{box-sizing:border-box;margin:0}
 body{background:#d8cdb6;font-family:Jua,sans-serif;color:#4A2A1C;word-break:keep-all}
 .card{position:relative;width:1080px;height:1350px;overflow:hidden;background:#F8EACB;padding:84px 80px 76px;margin-bottom:40px;display:flex;flex-direction:column}
@@ -65,12 +64,12 @@ h2 b{position:absolute;left:0;top:12px;width:116px;height:132px;line-height:142p
 .card svg{width:100%;flex:1;min-height:0;margin:44px 0 40px}
 svg text{font:58px Jua;fill:#4A2A1C}
 .say p{font-size:57px;line-height:1.36}
-.cover{background:#F8EACB var(--cat) center bottom/cover;padding-top:58px}
+.cover{background:#F8EACB url("표지배경.png") center bottom/cover;padding-top:58px}
 .cover p{font-size:46px;text-align:center;margin-top:26px}
 .end h1{text-align:left}
 .end .say{margin-top:34px}
 .mark{position:absolute;left:80px;bottom:76px;width:400px;height:650px;background:#D63A35;padding:18px 18px 0;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
-.mark i{display:block;height:100%;background:var(--cat) 50% 54%/900px;clip-path:polygon(0 0,100% 0,100% 96%,50% 78%,0 96%)}
+.mark i{display:block;height:100%;background:url("표지배경.png") 50% 54%/900px;clip-path:polygon(0 0,100% 0,100% 96%,50% 78%,0 96%)}
 .save{position:absolute;left:540px;bottom:350px;font-size:104px;line-height:1.16;color:#C22E2A}
 </style>
 <section class="card cover"><h1>${cards[0].title}</h1>${says(cards[0].lines)}</section>
