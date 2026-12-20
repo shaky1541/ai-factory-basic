@@ -28,6 +28,10 @@
 2. `npm install` 후 `node server.js` → http://localhost:3009
 3. 배포: `node deploy.mjs` (Vercel 로그인 필요)
 
+## 휴대폰으로 연 화면
+
+<img src="screenshots/스크린샷 2026-12-20 161934.png" width="280" alt="휴대폰으로 연 날씨앱 화면">
+
 ## 에이전트와의 대화
 
 동네, 옷장, 캐릭터를 정하고 그림 3장과 앱을 만드는 대화예요.
