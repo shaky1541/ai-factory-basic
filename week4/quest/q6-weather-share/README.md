@@ -5,7 +5,7 @@
 - 주차: week4
 - 만든 날: 2026-12-20
 - 사용한 도구: Claude Code, Vercel, OpenWeather, Open-Meteo, fal.ai nano-banana (캐릭터 그림)
-- **배포 주소: (배포 후 적기)**
+- **배포 주소: https://hamtonyang-weather.vercel.app**
 
 <img src="images/sunny.jpg" width="220"> <img src="images/rain.jpg" width="220"> <img src="images/snow.jpg" width="220">
 
