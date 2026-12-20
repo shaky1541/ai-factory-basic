@@ -1,0 +1,3 @@
+const path=require("node:path");let pw; try { pw=require("playwright"); } catch { pw=require(path.join(process.env.APPDATA,"npm/node_modules/playwright")); }
+(async()=>{const b=await pw.chromium.launch({headless:true});const p=await b.newPage({locale:"ko-KR"});await p.goto("https://map.kakao.com/?q="+encodeURIComponent(process.argv[2]),{waitUntil:"domcontentloaded"});await p.waitForTimeout(3500);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('#info\\.search\\.place\\.list > li')].slice(0,5).map(l=>l.innerText.replace(/\n+/g,'|').slice(0,200)+' '+l.querySelector('a.moreview')?.href).join('\n')));await b.close();})();

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12월 31일 저녁 편성표</title>
+<style>
+:root{--bg:#eef0f3;--paper:#fff;--ink:#14171f;--sub:#5a6170;--line:#d3d7df;--on:#1c3fd6;--soft:#e4e9fc;--live:#d5202f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.55;word-break:keep-all}
+.bars{height:14px;background:linear-gradient(90deg,#c9c9c9 0 14.28%,#d9cf1f 0 28.57%,#1fc6cf 0 42.85%,#22b935 0 57.14%,#c32bc0 0 71.42%,#d5202f 0 85.71%,#1c3fd6 0)}
+main{max-width:1180px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.15;margin:0;letter-spacing:-.03em;font-weight:800}
+.cond{margin:12px 0 32px;color:var(--sub);font-size:17px}
+.pick{background:var(--ink);color:#fff;padding:26px 28px;display:grid;grid-template-columns:auto 1fr;gap:8px 28px;align-items:center;margin-bottom:32px}
+.pick .ch{font-size:72px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pick h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+.pick p{margin:0;max-width:62ch;color:#d5d9e4}
+table{width:100%;border-collapse:collapse;background:var(--paper)}
+th,td{text-align:left;vertical-align:top;padding:16px 14px;border-bottom:1px solid var(--line);font-size:15px}
+thead th{font-size:14px;color:var(--sub);font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+tbody tr:first-child{background:var(--soft)}
+.no{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.name{font-size:18px;font-weight:700;display:block;line-height:1.35}
+.kind,small{color:var(--sub);font-size:14px}
+.star{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;display:block;line-height:1.3}
+td a{color:var(--on);font-weight:700;text-underline-offset:3px;white-space:nowrap}
+a:focus-visible{outline:3px solid var(--on);outline-offset:3px}
+h2.sec{font-size:24px;margin:52px 0 6px;letter-spacing:-.02em}
+.note{margin:0 0 18px;color:var(--sub)}
+.sched{background:var(--paper);padding:18px 20px 8px}
+.row{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.row b{font-size:15px}
+.hours{display:grid;grid-template-columns:repeat(8,1fr);font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.row.top{border:0;padding-top:0}
+.track{position:relative;height:34px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12.5%)}
+.on{position:absolute;inset:0 auto 0 0;background:var(--on);color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+.mid{position:absolute;top:0;bottom:0;left:75%;width:3px;background:var(--live)}
+.scroll{overflow-x:auto}
+ul{padding-left:20px;margin:0;max-width:70ch}li{margin:7px 0}
+footer{margin-top:44px;color:var(--sub);font-size:14px}
+@media(max-width:820px){
+ main{padding:28px 16px 48px}
+ .pick{grid-template-columns:1fr;padding:22px 20px}.pick .ch{font-size:52px}
+ .main thead{display:none}
+ .main,.main tbody{display:block}
+ .main tr{display:grid;grid-template-columns:44px 1fr;padding:18px 16px;border-bottom:1px solid var(--line)}
+ .main td{border:0;padding:3px 0;grid-column:2}
+ .main td.n{grid-column:1;grid-row:1}
+ .main td[data-l]::before{content:attr(data-l) " ";color:var(--sub);font-size:14px;display:block}
+ .star{display:inline}
+ .row{grid-template-columns:1fr;gap:4px}.row.top>span{display:none}
+ .sched{padding:14px}
+ .cost{min-width:560px}
+}
+</style>
+</head>
+<body>
+<div class="bars" aria-hidden="true"></div>
+<main>
+<h1>12월 31일 저녁 편성표</h1>
+<p class="cond">디지털미디어시티역 근처, 5명, 1인 5만 원 이하</p>
+
+<section class="pick">
+ <div class="ch">1번</div>
+ <div><h2>총무의 선택은 츄라우미 상암점</h2>
+ <p>다섯 곳 중 카카오맵에 단체석과 프라이빗룸이 둘 다 표시된 유일한 곳이에요. 루프탑이 있고 새벽 2시까지 열어요. 2차 맥줏집도 걸어서 1~2분이에요. 별점은 가장 낮지만, 꼭 필요한 네 가지를 제일 잘 채워서 골랐어요. 요즘 인스타에서 인기 있는 분위기가 먼저라면 2번 피제리아 스너그예요.</p></div>
+</section>
+
+<table class="main">
+<thead><tr><th>순위</th><th>가게</th><th>대표 메뉴와 가격</th><th>별점</th><th>분위기</th><th>자리와 주차</th><th>아쉬운 점</th><th>지도</th></tr></thead>
+<tbody>
+<tr><td class="n no">1</td><td><span class="name">츄라우미 상암점</span><span class="kind">이자카야, 역에서 6분</span></td><td data-l="대표 메뉴">모리아와세 53,000원<br>모츠나베 38,000원</td><td data-l="별점"><span class="star">3.8</span> <small>후기 23개</small></td><td data-l="분위기">룸과 루프탑이 있는 차분한 이자카야</td><td data-l="자리와 주차">단체석, 룸 있음<br>유료 주차</td><td data-l="아쉬운 점">술값이 비싸다는 후기가 있어요</td><td><a href="https://place.map.kakao.com/1829123441" target="_blank" rel="noopener">카카오맵</a></td></tr>
+<tr><td class="n no">2</td><td><span class="name">피제리아 스너그</span><span class="kind">화덕피자, 역에서 4분</span></td><td data-l="대표 메뉴">스너그 클라시카 31,000원<br>봉골레 파스타 24,000원</td><td data-l="별점"><span class="star">4.8</span> <small>후기 25개</small></td><td data-l="분위기">크리스마스 느낌이 나는 아늑한 피자집</td><td data-l="자리와 주차">회식 후기 있음, 단체석은 문의<br>유료 주차, 1시간 무료라는 글 있음</td><td data-l="아쉬운 점">당일 예약이 안 된다는 후기가 있어요</td><td><a href="https://place.map.kakao.com/1214876380" target="_blank" rel="noopener">카카오맵</a></td></tr>
+<tr><td class="n no">3</td><td><span class="name">연화주점</span><span class="kind">중식 주점, 역에서 5분</span></td><td data-l="대표 메뉴">육즙탕수육 26,000원<br>우육짬뽕탕 26,000원</td><td data-l="별점"><span class="star">4.8</span> <small>후기 16개</small></td><td data-l="분위기">통창에 야구 중계도 트는 세련된 중식 펍</td><td data-l="자리와 주차">단체석은 문의<br>유료 주차</td><td data-l="아쉬운 점">음식이 짜다는 후기가 있어요</td><td><a href="https://place.map.kakao.com/303882824" target="_blank" rel="noopener">카카오맵</a></td></tr>
+<tr><td class="n no">4</td><td><span class="name">전설의우대갈비 상암직영점</span><span class="kind">갈비, 역에서 15분</span></td><td data-l="대표 메뉴">우대갈비 370g 42,000원<br>소갈비살 160g 26,000원</td><td data-l="별점"><span class="star">4.7</span> <small>후기 105개</small></td><td data-l="분위기">직원이 구워 주는 룸형 고깃집</td><td data-l="자리와 주차">룸이 많다는 후기<br>무료 주차</td><td data-l="아쉬운 점">역에서 멀고 21:50에 닫아요</td><td><a href="https://place.map.kakao.com/220713859" target="_blank" rel="noopener">카카오맵</a></td></tr>
+<tr><td class="n no">5</td><td><span class="name">갓잇 상암점</span><span class="kind">멕시칸, 역에서 12분</span></td><td data-l="대표 메뉴">패밀리세트(4인) 79,000원<br>파히타&amp;타코세트 42,000원</td><td data-l="별점"><span class="star">4.3</span> <small>후기 4개</small></td><td data-l="분위기">신전처럼 꾸민 이국적인 타코집</td><td data-l="자리와 주차">회사 모임 후기 있음, 단체석은 문의<br>2시간 무료 주차</td><td data-l="아쉬운 점">라스트오더가 20:30으로 일러요</td><td><a href="https://place.map.kakao.com/675425497" target="_blank" rel="noopener">카카오맵</a></td></tr>
+</tbody></table>
+
+<h2 class="sec">몇 시까지 앉아 있을 수 있나</h2>
+<p class="note">빨간 선이 새해가 되는 자정이에요. 12월 24일 목요일 영업시간이라 31일은 전화로 확인해야 해요.</p>
+<div class="sched">
+<div class="row top"><span></span><div class="hours"><span>18시</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>0</span><span>1</span></div></div>
+<div class="row"><b>츄라우미</b><div class="track"><div class="on" style="width:100%">새벽 2시까지</div><i class="mid"></i></div></div>
+<div class="row"><b>피제리아 스너그</b><div class="track"><div class="on" style="width:62.5%">23시까지</div><i class="mid"></i></div></div>
+<div class="row"><b>연화주점</b><div class="track"><div class="on" style="width:87.5%">새벽 1시까지</div><i class="mid"></i></div></div>
+<div class="row"><b>전설의우대갈비</b><div class="track"><div class="on" style="width:47.9%">21:50까지</div><i class="mid"></i></div></div>
+<div class="row"><b>갓잇</b><div class="track"><div class="on" style="width:43.75%">21:30까지</div><i class="mid"></i></div></div>
+</div>
+
+<h2 class="sec">얼마 나오고, 2차는 어디로</h2>
+<p class="note">5명이 나눠 먹을 만큼 시켰을 때의 음식값이에요. 술값은 따로예요.</p>
+<div class="scroll"><table class="cost">
+<thead><tr><th>가게</th><th>5명 주문 예시</th><th>1인</th><th>2차 맥줏집</th></tr></thead>
+<tbody>
+<tr><td><b>츄라우미</b></td><td>모리아와세, 모츠나베, 모둠튀김, 메로구이</td><td><b>30,200원</b></td><td>소세지하우스 1분, 생활맥주 2분</td></tr>
+<tr><td><b>피제리아 스너그</b></td><td>피자 3판, 파스타 2개, 샐러드</td><td><b>29,800원</b></td><td>부어스트갱 2분</td></tr>
+<tr><td><b>연화주점</b></td><td>탕수육, 짬뽕탕, 새우, 팔보채, 볶음밥 2개</td><td><b>25,200원</b></td><td>부엉이산장 1분, 역전할머니맥주 2분</td></tr>
+<tr><td><b>전설의우대갈비</b></td><td>우대갈비 2인분, 소갈비살 3인분, 된장찌개 2개</td><td><b>34,000원</b></td><td>생활맥주 10분</td></tr>
+<tr><td><b>갓잇</b></td><td>패밀리세트, 바베큐폭립파히타세트</td><td><b>25,600원</b></td><td>생활맥주 7분</td></tr>
+</tbody></table></div>
+
+<h2 class="sec">예약 전화할 때 물어볼 것</h2>
+<ul><li>12월 31일에 여는지, 몇 시까지 하는지</li><li>5명이 한자리에 앉을 수 있는지, 룸에 추가 요금이나 최소 주문이 있는지</li><li>주차가 몇 시간까지 되고 요금은 얼마인지</li></ul>
+<footer>별점과 영업시간은 카카오맵, 분위기와 무료 주차 시간은 인스타그램 글도 함께 2026년 12월 20일에 확인했어요. 걷는 시간은 카카오맵 도보 길찾기의 최단거리, 역은 9번 출구 기준이에요.</footer>
+</main>
+</body>
+</html>
