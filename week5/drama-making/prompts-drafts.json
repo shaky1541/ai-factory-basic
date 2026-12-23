@@ -1,0 +1,26 @@
+{
+  "still-3-v1": {
+    "prompt": "Keep the same three fictional people, faces and costumes as in the reference images. Outdoor night scene in the stone courtyard of an old Korean tiled-roof house with bonfire light from the right and mist outside. Centre background: the large wooden gate has just swung open and a man in his forties with short black hair, brown knit sweater and grey lanyard stands in the gateway facing the camera with an awkward apologetic smile, holding a cardboard box with a red-leaved potted plant and a white wifi router with four upright black antennas and a dangling cable sticking clearly out of the top. Left foreground: the woman in her thirties in dark olive field jacket and white shirt, dishevelled hair, hugging a closed laptop, turned toward him with her jaw dropped in outrage. Right foreground: the male shaman in black robe with rainbow striped sleeves points one accusing finger straight at the man's box, eyes blazing. Both foreground faces visible in three-quarter profile. Comedic melodrama reveal. Exactly three people. This is outdoors at night, no office, no blinds, no glass partitions.",
+    "refs": [
+      "../../week3/q1-drama-posters/images/occult/senior.jpg",
+      "../../week3/q1-drama-posters/images/occult/hero.jpg",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg",
+      "../../week3/q1-drama-posters/images/occult/ritual.jpg"
+    ]
+  },
+  "still-3-v2": {
+    "prompt": "Edit the second reference image. Keep its composition, courtyard, gate, bonfire, box, plant, router, the woman on the left and the shaman on the right exactly the same. Only replace the man in the gateway holding the box: he must be the man from the first reference image, with the identical face, a stocky man in his late forties with very short cropped black hair, broad square face, thick neck, tired eyes and light forehead wrinkles, wearing the same brown knit sweater and grey lanyard, with a small awkward apologetic smile. Exactly three people. This is outdoors at night, no office, no blinds, no glass partitions.",
+    "refs": [
+      "../../week3/q1-drama-posters/posters/senior-face.jpg",
+      "images/_drafts/still-3-culprit_old1.png"
+    ]
+  },
+  "still-3-v3b": {
+    "prompt": "Edit the first reference image. Keep the man, his face, short cropped hair, sweater, lanyard, box and the doorway exactly the same, but give him a small awkward apologetic smile and put a white wifi router with four black antennas and a dangling cable in the box beside the red-leaved plant. Change to night with warm bonfire light from the right. Widen the frame to 16:9 so there is stone courtyard on both sides of the doorway. Add on the left the woman from the second reference in olive jacket, hugging a closed laptop, turned to him with her jaw dropped in outrage. Add on the right the shaman from the third reference in black robe with rainbow striped sleeves, pointing one accusing finger at the router. Exactly three people. Comedic reveal. No office, no blinds, no glass partitions.",
+    "refs": [
+      "../../week3/q1-drama-posters/images/occult/senior.jpg",
+      "../../week3/q1-drama-posters/images/occult/hero.jpg",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "still-1-one-bar": {
+    "prompt": "Keep the same two fictional people, faces and costumes as in the reference images. Outdoor night scene in the stone courtyard of an old Korean tiled-roof house, misty mountain behind, a tall bonfire on the right throwing warm light and sparks, soft bluish night fill, wet paving stones. Centre: the male shaman in black robe with rainbow striped sleeves is frozen at the peak of a huge leap, both feet high off the ground, knees bent, arms flung wide, robe flying, mouth open in a fierce shout. Left foreground: the woman in her thirties in dark olive field jacket and white shirt sits cross-legged on a straw mat with an open laptop on her lap, the laptop seen from behind so its screen is not visible, screen glow on her face; she stares at the laptop screen with wide eyes and open-mouthed astonished joy, one fist raised in triumph, ignoring the shaman. Comedic K-drama moment. Exactly two people. This is outdoors at night, no office, no blinds, no glass partitions.",
+    "refs": [
+      "../../week3/q1-drama-posters/images/occult/ritual.jpg",
+      "../../week3/q1-drama-posters/images/occult/hero.jpg",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg"
+    ]
+  },
+  "still-2-jump-together": {
+    "prompt": "Keep the same two fictional people, faces and costumes as in the reference images. Outdoor night scene in the stone courtyard of an old Korean tiled-roof house, large bonfire behind them with sparks flying, warm firelight and soft bluish night fill. The woman in her thirties in dark olive field jacket and white shirt and the male shaman in black robe with rainbow striped sleeves are leaping into the air side by side at the same moment, all four feet clearly off the ground, facing the camera, full bodies visible. She holds one open laptop high above her head with both hands, hair flying, shouting desperately. He throws both arms to the sky, sleeves streaming, shouting with total ritual seriousness. Papers from her thesis scatter in the air around them, blank pages. Energetic, funny, sharp frozen action. Exactly two people. This is outdoors at night, no office, no blinds, no glass partitions.",
+    "refs": [
+      "../../week3/q1-drama-posters/images/occult/ritual.jpg",
+      "../../week3/q1-drama-posters/images/occult/hero.jpg",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg"
+    ]
+  },
+  "still-3-culprit": {
+    "prompt": "Use the man in the first and second reference images with exactly the same face: stocky Korean man in his late forties, very short cropped black hair with a high hairline, broad square face, thick neck, tired eyes, brown knit sweater, grey lanyard. New scene, outdoors at night at the wooden gate of an old Korean tiled-roof house, bonfire glow. He stands in the centre, close to camera, waist-up, facing the camera with a small awkward apologetic smile, holding a cardboard box containing a red-leaved potted plant and a white wifi router with black antennas and a dangling cable. On the left edge, the woman from the third reference in olive jacket stares at the box with her jaw dropped, hugging a closed laptop. On the right edge, the shaman from the fourth reference in black robe with rainbow striped sleeves points one accusing finger at the router. Exactly three people. Comedic reveal. No office, no blinds, no glass partitions.",
+    "refs": [
+      "../../week3/q1-drama-posters/posters/senior-face.jpg",
+      "../../week3/q1-drama-posters/images/occult/senior.jpg",
+      "../../week3/q1-drama-posters/images/occult/hero.jpg",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg"
+    ]
+  }
+}
