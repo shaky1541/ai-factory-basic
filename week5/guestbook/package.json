@@ -1,0 +1,12 @@
+{
+  "name": "guestbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "방명록 앱: 데모데이터.txt를 읽어서 보여준다",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20.12" },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

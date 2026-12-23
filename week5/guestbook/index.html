@@ -32,8 +32,9 @@
     const { useState, useEffect, useRef } = React;
 
     // ========================================
-    // 📦 데모 데이터 (서버 없음: 새로고침하면 이 상태로 돌아감)
+    // 📡 설정과 API (메모는 server.js가 데모데이터.txt에서 읽어 준다)
     // ========================================
+    const API_BASE_URL = '/api';
     const NAME_MAX = 12;
     const MESSAGE_MAX = 150;
     const MINUTE = 60 * 1000;
@@ -47,13 +48,18 @@
       { id: 'lime', label: '연두', className: 'bg-lime-200' },
     ];
 
-    const DEMO_ENTRIES = [
-      { id: 'demo-1', name: '민지', color: 'yellow', message: '첫 방문이에요! 분위기가 따뜻해서 한참 구경하다 갑니다. 또 올게요.', createdAt: Date.now() - 12 * MINUTE },
-      { id: 'demo-2', name: '옆자리 준호', color: 'sky', message: '드디어 완성했구나, 축하해!\n다음엔 커피 들고 놀러 올게.', createdAt: Date.now() - 3 * HOUR },
-      { id: 'demo-3', name: '서연', color: 'pink', message: '올해도 정말 고생 많았어요. 남은 연말 푹 쉬고, 새해에는 좋은 일만 가득하길 바라요.', createdAt: Date.now() - 1 * DAY },
-      { id: 'demo-4', name: '지나가던 고양이', color: 'lime', message: '야옹. 발자국 남기고 갑니다.', createdAt: Date.now() - 2 * DAY },
-      { id: 'demo-5', name: '하준', color: 'yellow', message: '소개해 준 된장찌개 레시피 따라 해봤는데 성공했어요. 다음 레시피도 기다릴게요!', createdAt: Date.now() - 4 * DAY },
-    ];
+    // 응답은 항상 { success, data, message } 모양이다
+    async function request(path, options) {
+      let body;
+      try {
+        const res = await fetch(`${API_BASE_URL}${path}`, options);
+        body = await res.json();
+      } catch {
+        throw new Error('서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.');
+      }
+      if (!body.success) throw new Error(body.message);
+      return body.data;
+    }
 
     function formatTime(timestamp) {
       const diff = Date.now() - timestamp;
@@ -76,7 +82,7 @@
       };
       return (
         <button
-          className={`rounded-lg px-5 py-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 ${variants[variant]} ${className}`}
+          className={`rounded-lg px-5 py-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 ${variants[variant]} ${className}`}
           {...props}
         >
           {children}
@@ -136,8 +142,9 @@
       const [message, setMessage] = useState('');
       const [color, setColor] = useState(COLORS[0].id);
       const [errors, setErrors] = useState({});
+      const [saving, setSaving] = useState(false);
 
-      const handleSubmit = (event) => {
+      const handleSubmit = async (event) => {
         event.preventDefault();
         const nextErrors = {};
         if (!name.trim()) nextErrors.name = '이름을 적어 주세요.';
@@ -145,8 +152,15 @@
         setErrors(nextErrors);
         if (Object.keys(nextErrors).length > 0) return;
 
-        onSubmit({ name: name.trim(), message: message.trim(), color });
-        setMessage('');
+        setSaving(true);
+        try {
+          await onSubmit({ name: name.trim(), message: message.trim(), color });
+          setMessage('');
+        } catch (err) {
+          setErrors({ form: err.message }); // 쓴 글은 지우지 않고 남겨 둔다
+        } finally {
+          setSaving(false);
+        }
       };
 
       return (
@@ -176,7 +190,8 @@
               ))}
             </div>
           </fieldset>
-          <Button type="submit" className="w-full">방명록 남기기</Button>
+          {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form}</p>}
+          <Button type="submit" disabled={saving} className="w-full">{saving ? '남기는 중…' : '방명록 남기기'}</Button>
         </form>
       );
     }
@@ -208,17 +223,45 @@
     // 🚀 App Component
     // ========================================
     function App() {
-      const [entries, setEntries] = useState(DEMO_ENTRIES);
+      const [entries, setEntries] = useState(null); // null이면 아직 못 불러온 상태
+      const [loadError, setLoadError] = useState('');
       const [deleteTarget, setDeleteTarget] = useState(null);
+      const [deleteError, setDeleteError] = useState('');
+      const [deleting, setDeleting] = useState(false);
 
-      const addEntry = (entry) => {
-        const now = Date.now();
-        setEntries((prev) => [{ ...entry, id: `entry-${now}`, createdAt: now }, ...prev]);
+      const loadEntries = () => {
+        setLoadError('');
+        request('/entries').then(setEntries).catch((err) => setLoadError(err.message));
+      };
+      useEffect(loadEntries, []);
+
+      const addEntry = async (entry) => {
+        const saved = await request('/entries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry),
+        });
+        setEntries((prev) => [saved, ...(prev || [])]);
       };
 
-      const confirmDelete = () => {
-        setEntries((prev) => prev.filter((entry) => entry.id !== deleteTarget.id));
+      const closeDelete = () => {
         setDeleteTarget(null);
+        setDeleteError('');
+      };
+
+      const confirmDelete = async () => {
+        const { id } = deleteTarget;
+        setDeleting(true);
+        setDeleteError('');
+        try {
+          await request(`/entries/${id}`, { method: 'DELETE' });
+          setEntries((prev) => prev.filter((entry) => entry.id !== id));
+          closeDelete();
+        } catch (err) {
+          setDeleteError(err.message);
+        } finally {
+          setDeleting(false);
+        }
       };
 
       return (
@@ -235,9 +278,16 @@
 
             <section aria-labelledby="list-title">
               <h2 id="list-title" aria-live="polite" className="mb-4 text-emerald-100">
-                남겨진 메모 {entries.length}장
+                남겨진 메모{entries && ` ${entries.length}장`}
               </h2>
-              {entries.length === 0 ? (
+              {loadError ? (
+                <div role="alert" className="rounded-2xl border-2 border-dashed border-emerald-700 px-6 py-16 text-center text-emerald-100">
+                  <p>{loadError}</p>
+                  <Button variant="secondary" onClick={loadEntries} className="mt-4">다시 불러오기</Button>
+                </div>
+              ) : entries === null ? (
+                <p role="status" className="px-6 py-16 text-center text-emerald-200">메모를 불러오는 중…</p>
+              ) : entries.length === 0 ? (
                 <p className="rounded-2xl border-2 border-dashed border-emerald-700 px-6 py-16 text-center text-emerald-200">
                   아직 메모가 없어요. 첫 번째 메모를 남겨 보세요.
                 </p>
@@ -251,11 +301,12 @@
             </section>
           </main>
 
-          <Modal isOpen={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="이 메모를 삭제할까요?">
+          <Modal isOpen={Boolean(deleteTarget)} onClose={closeDelete} title="이 메모를 삭제할까요?">
             <p className="mt-2 text-stone-700">{deleteTarget?.name}님이 남긴 메모가 목록에서 사라져요.</p>
+            {deleteError && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError}</p>}
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>취소</Button>
-              <Button variant="danger" onClick={confirmDelete}>삭제</Button>
+              <Button variant="secondary" onClick={closeDelete}>취소</Button>
+              <Button variant="danger" disabled={deleting} onClick={confirmDelete}>삭제</Button>
             </div>
           </Modal>
         </div>
