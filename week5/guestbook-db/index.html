@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>방명록</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Gowun Dodum', 'Malgun Gothic', sans-serif; word-break: keep-all; }
+    .handwriting { font-family: 'Gaegu', 'Malgun Gothic', cursive; }
+    @keyframes stick {
+      from { opacity: 0; transform: translateY(-14px) scale(1.04); }
+      to { opacity: 1; transform: none; }
+    }
+    .note { animation: stick 0.3s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .note { animation: none; } }
+  </style>
+</head>
+<body class="bg-emerald-950">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useRef } = React;
+
+    // ========================================
+    // 📡 설정과 API (메모는 server.js가 Supabase 데이터베이스에 읽고 쓴다)
+    // ========================================
+    const API_BASE_URL = '/api';
+    const NAME_MAX = 12;
+    const MESSAGE_MAX = 150;
+    const MINUTE = 60 * 1000;
+    const HOUR = 60 * MINUTE;
+    const DAY = 24 * HOUR;
+
+    const COLORS = [
+      { id: 'yellow', label: '노랑', className: 'bg-yellow-200' },
+      { id: 'pink', label: '분홍', className: 'bg-pink-200' },
+      { id: 'sky', label: '하늘', className: 'bg-sky-200' },
+      { id: 'lime', label: '연두', className: 'bg-lime-200' },
+    ];
+
+    // 응답은 항상 { success, data, message } 모양이다
+    async function request(path, options) {
+      let body;
+      try {
+        const res = await fetch(`${API_BASE_URL}${path}`, options);
+        body = await res.json();
+      } catch {
+        throw new Error('서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.');
+      }
+      if (!body.success) throw new Error(body.message);
+      return body.data;
+    }
+
+    function formatTime(timestamp) {
+      const diff = Date.now() - timestamp;
+      if (diff < MINUTE) return '방금 전';
+      if (diff < HOUR) return `${Math.floor(diff / MINUTE)}분 전`;
+      if (diff < DAY) return `${Math.floor(diff / HOUR)}시간 전`;
+      return new Date(timestamp).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    const FIELD_CLASS = 'w-full rounded-lg border bg-white px-3 py-2.5 text-base text-stone-900 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-700';
+
+    function Button({ variant = 'primary', className = '', children, ...props }) {
+      const variants = {
+        primary: 'bg-emerald-800 text-white hover:bg-emerald-900',
+        secondary: 'bg-stone-200 text-stone-800 hover:bg-stone-300',
+        danger: 'bg-red-700 text-white hover:bg-red-800',
+      };
+      return (
+        <button
+          className={`rounded-lg px-5 py-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 ${variants[variant]} ${className}`}
+          {...props}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Field({ id, label, error, length, max, multiline = false, ...props }) {
+      const Tag = multiline ? 'textarea' : 'input';
+      return (
+        <div>
+          <div className="mb-1.5 flex justify-between text-sm text-stone-700">
+            <label htmlFor={id}>{label}</label>
+            <span className="tabular-nums text-stone-500">{length}/{max}</span>
+          </div>
+          <Tag
+            id={id}
+            maxLength={max}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className={`${FIELD_CLASS} ${multiline ? 'resize-none' : ''} ${error ? 'border-red-600' : 'border-stone-300'}`}
+            {...props}
+          />
+          {error && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
+        </div>
+      );
+    }
+
+    // 브라우저 기본 dialog 사용: 포커스 가두기와 Esc 닫기가 자동으로 처리됨
+    function Modal({ isOpen, onClose, title, children }) {
+      const ref = useRef(null);
+
+      useEffect(() => {
+        const dialog = ref.current;
+        if (isOpen && !dialog.open) dialog.showModal();
+        if (!isOpen && dialog.open) dialog.close();
+      }, [isOpen]);
+
+      return (
+        <dialog
+          ref={ref}
+          onClose={onClose}
+          aria-labelledby="modal-title"
+          className="w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6 text-stone-900 backdrop:bg-black/60"
+        >
+          <h2 id="modal-title" className="text-lg font-bold">{title}</h2>
+          {children}
+        </dialog>
+      );
+    }
+
+    // ========================================
+    // 🧩 방명록 컴포넌트
+    // ========================================
+    function EntryForm({ onSubmit }) {
+      const [name, setName] = useState('');
+      const [message, setMessage] = useState('');
+      const [color, setColor] = useState(COLORS[0].id);
+      const [errors, setErrors] = useState({});
+      const [saving, setSaving] = useState(false);
+
+      const handleSubmit = async (event) => {
+        event.preventDefault();
+        const nextErrors = {};
+        if (!name.trim()) nextErrors.name = '이름을 적어 주세요.';
+        if (!message.trim()) nextErrors.message = '남길 말을 적어 주세요.';
+        setErrors(nextErrors);
+        if (Object.keys(nextErrors).length > 0) return;
+
+        setSaving(true);
+        try {
+          await onSubmit({ name: name.trim(), message: message.trim(), color });
+          setMessage('');
+        } catch (err) {
+          setErrors({ form: err.message }); // 쓴 글은 지우지 않고 남겨 둔다
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-2xl bg-stone-50 p-5 sm:p-6">
+          <Field
+            id="name" label="이름" placeholder="이름이나 별명" autoComplete="nickname"
+            value={name} length={name.length} max={NAME_MAX} error={errors.name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Field
+            id="message" label="남길 말" placeholder="하고 싶은 말을 편하게 적어 주세요" multiline rows={5}
+            value={message} length={message.length} max={MESSAGE_MAX} error={errors.message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+          <fieldset>
+            <legend className="mb-1.5 text-sm text-stone-700">메모지 색</legend>
+            <div className="flex gap-3">
+              {COLORS.map((item) => (
+                <label key={item.id} className="relative cursor-pointer">
+                  <input
+                    type="radio" name="color" value={item.id} className="peer sr-only"
+                    checked={color === item.id} onChange={() => setColor(item.id)}
+                  />
+                  <span className={`block h-10 w-10 rounded-md border border-black/10 ring-offset-2 ring-offset-stone-50 peer-checked:ring-2 peer-checked:ring-emerald-800 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 ${item.className}`} />
+                  <span className="sr-only">{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form}</p>}
+          <Button type="submit" disabled={saving} className="w-full">{saving ? '남기는 중…' : '방명록 남기기'}</Button>
+        </form>
+      );
+    }
+
+    function EntryNote({ entry, onDelete }) {
+      const color = COLORS.find((item) => item.id === entry.color) || COLORS[0];
+      return (
+        <li className={`note flex min-h-[13rem] flex-col rounded-sm p-5 text-stone-900 shadow-lg shadow-black/30 ${color.className}`}>
+          <p className="handwriting flex-1 whitespace-pre-wrap text-2xl leading-snug [overflow-wrap:anywhere]">{entry.message}</p>
+          <div className="mt-4 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-bold [overflow-wrap:anywhere]">{entry.name}</p>
+              <p className="text-sm text-stone-700">{formatTime(entry.createdAt)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onDelete(entry)}
+              aria-label={`${entry.name}님의 글 삭제`}
+              className="-mb-2 -mr-2 shrink-0 rounded-md px-3 py-2 text-sm text-stone-700 hover:bg-black/10 hover:text-stone-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900"
+            >
+              삭제
+            </button>
+          </div>
+        </li>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [entries, setEntries] = useState(null); // null이면 아직 못 불러온 상태
+      const [loadError, setLoadError] = useState('');
+      const [deleteTarget, setDeleteTarget] = useState(null);
+      const [deleteError, setDeleteError] = useState('');
+      const [deleting, setDeleting] = useState(false);
+
+      const loadEntries = () => {
+        setLoadError('');
+        request('/entries').then(setEntries).catch((err) => setLoadError(err.message));
+      };
+      useEffect(loadEntries, []);
+
+      const addEntry = async (entry) => {
+        const saved = await request('/entries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry),
+        });
+        setEntries((prev) => [saved, ...(prev || [])]);
+      };
+
+      const closeDelete = () => {
+        setDeleteTarget(null);
+        setDeleteError('');
+      };
+
+      const confirmDelete = async () => {
+        const { id } = deleteTarget;
+        setDeleting(true);
+        setDeleteError('');
+        try {
+          await request(`/entries/${id}`, { method: 'DELETE' });
+          setEntries((prev) => prev.filter((entry) => entry.id !== id));
+          closeDelete();
+        } catch (err) {
+          setDeleteError(err.message);
+        } finally {
+          setDeleting(false);
+        }
+      };
+
+      return (
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
+          <header className="mb-8 text-emerald-50 lg:mb-12">
+            <h1 className="handwriting text-6xl font-bold">방명록</h1>
+            <p className="mt-2 text-emerald-200">다녀간 흔적을 메모 한 장으로 남겨 주세요.</p>
+          </header>
+
+          <main className="grid items-start gap-8 lg:grid-cols-[20rem_1fr]">
+            <div className="lg:sticky lg:top-8">
+              <EntryForm onSubmit={addEntry} />
+            </div>
+
+            <section aria-labelledby="list-title">
+              <h2 id="list-title" aria-live="polite" className="mb-4 text-emerald-100">
+                남겨진 메모{entries && ` ${entries.length}장`}
+              </h2>
+              {loadError ? (
+                <div role="alert" className="rounded-2xl border-2 border-dashed border-emerald-700 px-6 py-16 text-center text-emerald-100">
+                  <p>{loadError}</p>
+                  <Button variant="secondary" onClick={loadEntries} className="mt-4">다시 불러오기</Button>
+                </div>
+              ) : entries === null ? (
+                <p role="status" className="px-6 py-16 text-center text-emerald-200">메모를 불러오는 중…</p>
+              ) : entries.length === 0 ? (
+                <p className="rounded-2xl border-2 border-dashed border-emerald-700 px-6 py-16 text-center text-emerald-200">
+                  아직 메모가 없어요. 첫 번째 메모를 남겨 보세요.
+                </p>
+              ) : (
+                <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {entries.map((entry) => (
+                    <EntryNote key={entry.id} entry={entry} onDelete={setDeleteTarget} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </main>
+
+          <Modal isOpen={Boolean(deleteTarget)} onClose={closeDelete} title="이 메모를 삭제할까요?">
+            <p className="mt-2 text-stone-700">{deleteTarget?.name}님이 남긴 메모가 목록에서 사라져요.</p>
+            {deleteError && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError}</p>}
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" onClick={closeDelete}>취소</Button>
+              <Button variant="danger" disabled={deleting} onClick={confirmDelete}>삭제</Button>
+            </div>
+          </Modal>
+        </div>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
