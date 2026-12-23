@@ -23,5 +23,21 @@
       "../../week3/q1-drama-posters/images/occult/hero.jpg",
       "../../week3/q1-drama-posters/images/occult/shaman.jpg"
     ]
+  },
+  "still-0-opening": {
+    "prompt": "Edit the first reference image: same courtyard, same camera angle, same wall, house and bonfire on the right, same two people and costumes. Change only the poses. The male shaman in black robe with rainbow striped sleeves now stands firmly on the ground, barefoot on the paving stones in the centre, holding a small brass bell rattle up in one hand, looking down sternly at the woman. The woman in dark olive jacket sits cross-legged on the straw mat at left with the laptop on her lap seen from behind, glaring at the laptop with a tired, anxious frown, mouth closed. Exactly two people. This is outdoors at night, no office, no blinds, no glass partitions.",
+    "refs": [
+      "images/still-1-one-bar.png",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg"
+    ]
+  },
+  "still-4-router": {
+    "prompt": "Keep the same three fictional people, faces and costumes as in the reference images. Night, on the wooden floor of an old Korean tiled-roof house, open to the dark courtyard, candles on a low wooden altar behind them giving warm light. Three people kneel close together in a row facing the camera, staring down in reverent suspense at a white wifi router with black antennas and tiny green lights on the floor in front of them. Left: the woman in her thirties in dark olive jacket and white shirt, with a closed laptop on her knees. Centre: the male shaman with topknot in black robe with rainbow striped sleeves, hands pressed together in prayer. Right: the stocky man in his late forties with short cropped black hair, brown knit sweater and grey lanyard. All three faces clearly visible. Deadpan comedy. Exactly three people. No office, no blinds, no glass partitions.",
+    "refs": [
+      "images/still-3-culprit.png",
+      "../../week3/q1-drama-posters/images/occult/hero.jpg",
+      "../../week3/q1-drama-posters/images/occult/shaman.jpg",
+      "../../week3/q1-drama-posters/posters/senior-face.jpg"
+    ]
   }
 }

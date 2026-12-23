@@ -1,0 +1,34 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1344
+PlayResY: 768
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Malgun Gothic,40,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,1,0,0,0,100,100,0,0,1,2.5,1,2,60,60,44,1
+Style: Clock,Malgun Gothic,30,&H00FFFFFF,&H00FFFFFF,&H002020B0,&H00000000,1,0,0,0,100,100,1,0,3,8,0,9,40,40,40,1
+Style: Title,Batang,120,&H00F0F4FF,&H00FFFFFF,&H002020B0,&H00000000,1,0,0,0,100,100,14,0,1,2,0,5,40,40,40,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.30,0:00:03.00,Title,,0,0,0,,{\fad(500,300)}와이파이 굿
+Dialogue: 0,0:00:03.20,0:00:05.80,Clock,,0,0,0,,{\fad(200,300)}마감 8분 전
+Dialogue: 0,0:00:03.00,0:00:05.90,Sub,,0,0,0,,눈을 감고 마음을 비우거라.
+Dialogue: 0,0:00:06.60,0:00:09.40,Sub,,0,0,0,,비웠어요. 용량도 비웠고요.
+Dialogue: 0,0:00:15.25,0:00:16.65,Sub,,0,0,0,,떴다!
+Dialogue: 0,0:00:18.85,0:00:21.65,Sub,,0,0,0,,선생님, 방금 그거 한 번만 더요!
+Dialogue: 0,0:00:22.03,0:00:24.63,Clock,,0,0,0,,{\fad(200,300)}마감 1분 전
+Dialogue: 0,0:00:22.73,0:00:24.03,Sub,,0,0,0,,조금만 더 높이요!
+Dialogue: 0,0:00:24.23,0:00:26.23,Sub,,0,0,0,,신령님도 쉬었다 하신다…
+Dialogue: 0,0:00:27.83,0:00:30.63,Sub,,0,0,0,,하나, 둘, 셋!
+Dialogue: 0,0:00:31.96,0:00:34.46,Sub,,0,0,0,,액운아 물러가라!
+Dialogue: 0,0:00:34.66,0:00:36.86,Sub,,0,0,0,,파일아 올라가라!
+Dialogue: 0,0:00:40.16,0:00:42.76,Clock,,0,0,0,,{\fad(200,300)}마감 30초 전
+Dialogue: 0,0:00:39.96,0:00:43.76,Sub,,0,0,0,,제 짐인 줄 알고… 같이 싸 갔더라고요.
+Dialogue: 0,0:00:44.76,0:00:48.16,Sub,,0,0,0,,저것이 네 삼재다.
+Dialogue: 0,0:00:48.76,0:00:50.26,Sub,,0,0,0,,공유기가요?
+Dialogue: 0,0:00:50.56,0:00:52.86,Sub,,0,0,0,,들고 있는 놈이.
+Dialogue: 0,0:00:53.83,0:00:56.42,Clock,,0,0,0,,{\fad(200,300)}마감 1초 전
+Dialogue: 0,0:00:54.12,0:00:55.83,Sub,,0,0,0,,제출 완료!
+Dialogue: 0,0:01:02.52,0:01:05.03,Sub,,0,0,0,,“파일이 안 열리네요. 다시 보내주세요.”
+Dialogue: 0,0:01:05.33,0:01:07.83,Sub,,0,0,0,,…마당으로 나오거라.
