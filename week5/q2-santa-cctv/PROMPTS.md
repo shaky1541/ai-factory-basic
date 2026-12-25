@@ -16,3 +16,9 @@
 > fal ai
 
 → fal.ai의 Nano Banana로 `santa-cat.png` 1장을 만듦. 실제로 쓴 프롬프트는 [gen-santa.mjs](gen-santa.mjs)에 그대로 있음
+
+## 3. 눈 색 고치기
+
+> 눈색깔을 좀더 노랑 호박색
+
+→ 고양이는 그대로 두고 눈 색만 노란 호박색으로 수정함. 실제로 쓴 프롬프트는 [edit-eyes.mjs](edit-eyes.mjs)에 그대로 있음
