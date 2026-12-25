@@ -22,3 +22,22 @@
 > 눈색깔을 좀더 노랑 호박색
 
 → 고양이는 그대로 두고 눈 색만 노란 호박색으로 수정함. 실제로 쓴 프롬프트는 [edit-eyes.mjs](edit-eyes.mjs)에 그대로 있음
+
+## 4. 거실 청소하기
+
+> 거실인데 좀더 청소는해주고써줘 ㅋ
+> (거실 사진 첨부)
+
+→ 사람과 짐을 지운 거실을 두 번에 걸쳐 만듦: [clean-room.mjs](clean-room.mjs), [clean-room2.mjs](clean-room2.mjs)
+→ 밤 CCTV 첫 장면 시안도 만들었지만([gen-first-frame-night.mjs](gen-first-frame-night.mjs)) 아래 요청으로 바꿈
+
+## 5. 낮 장면, 내려다보는 각도, 새 이야기
+
+> 우리집거실사진인데, 지금 시간대로 cctv처럼 위에서 아래로 내려다보는 각도로 만들어주고.
+> 고양이가 어슬렁어슬렁 걸어가서 사진속 남자 옆에서 엉덩이를 들이밀며 궁디팡팡을 시켜서 남자가 마지못해 궁디팡팡해주다가
+> 고양이가 만족했는지 이번엔 소파에 여성 배위에엇 꾺꾹이를 하다가
+> 갈길가는식이좋겠어
+
+→ 사진 속 가족 대신 가상의 남녀를 넣음
+→ 1차([gen-first-frame.mjs](gen-first-frame.mjs))는 각도가 안 바뀌어서, 2차([gen-high-angle.mjs](gen-high-angle.mjs))로 천장에서 내려다보게 고침
+→ CCTV 글자는 [add-cctv-text.py](add-cctv-text.py)로 넣어 `first-frame.png` 완성

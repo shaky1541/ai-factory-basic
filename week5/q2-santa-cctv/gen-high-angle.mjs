@@ -1,0 +1,9 @@
+// 낮 장면을 천장 구석에서 내려다보는 각도로 다시 그리기 (Nano Banana edit, 약 70원). 사용: node gen-high-angle.mjs
+import { existsSync } from "node:fs";
+import { generate } from "../../week2/quest2-2/tone.mjs";
+const outPath = "images/_drafts/first-frame_day_notext_v2.png";
+if (existsSync(outPath)) { console.log("이미 있어요. 덮어쓰지 않아요."); process.exit(); }
+const prompt = "Re-photograph this exact scene from a completely different camera position: a bird's-eye security camera fixed to the ceiling, about 2.5 metres up, tilted 55 degrees downward. We look DOWN on everything: the top surface of the low table is seen as a large square, the tops of the heads, the seats of both sofas, the top of the stool and the top of the TV cabinet are visible, and the wooden floor fills most of the frame. The ceiling, the ceiling lamp and the horizon are not visible at all; only the lower part of the balcony windows appears at the top edge of the picture. Vertical lines converge toward the bottom as in real CCTV, with slight wide-angle barrel distortion. The man in the mustard sweatshirt still lies on the carved wooden bench by the window looking at his phone, the woman in the green cardigan still dozes on her back on the grey leather sofa on the left, and the grey cat in the Santa hat and red Santa cape walks on all four legs across the floor toward the man, seen from above.";
+const tone = "Same people, same cat, same furniture and same layout. The floor and sofas are tidy: no bags, no white cloth, no piles of clothes, no cables, no peel plate. Keep the plate of tangerines on the table. Daytime, natural light, slightly washed-out home security camera colour, photorealistic. Exactly two adults and one ordinary-sized cat with four legs and one tail. No text, no letters, no numbers, no logos, no watermark.";
+await generate({ prompt, tone, aspectRatio: "16:9", refs: ["images/_drafts/first-frame_day_notext_v1.png"], outPath });
+console.log("완료", outPath);
