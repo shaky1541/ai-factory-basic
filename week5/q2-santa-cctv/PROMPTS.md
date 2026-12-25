@@ -48,3 +48,11 @@
 
 → 첫 장면으로 궁디팡팡 영상 1개를 만듦 (fal.ai minimax/h3-max-turbo, 768P 5초, 약 280원). 실제로 쓴 프롬프트는 [gen-video.mjs](gen-video.mjs)에 그대로 있음
 → CCTV 글자는 [finish-video.mjs](finish-video.mjs)로 넣음
+
+## 7. 귤 도둑 버전
+
+> 귤버전도?
+
+> 귤도듁 ㄱㄱ
+
+→ 같은 첫 장면으로 귤 도둑 영상 `santa-cctv-tangerine.mp4`를 하나 더 만듦 (5초, 약 280원). 실제로 쓴 프롬프트는 [gen-video-tangerine.mjs](gen-video-tangerine.mjs)에 그대로 있음
