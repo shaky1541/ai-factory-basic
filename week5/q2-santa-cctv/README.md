@@ -6,7 +6,7 @@
 
 - [x] `story.md`: 무슨 사건인지
 - [x] `first-frame.png`: 첫 장면 그림
-- [ ] `santa-cctv.mp4`: 5초 영상 (키 없이 하면 `santa-cctv.html`)
+- [x] `santa-cctv.mp4`: 5초 영상 (키 없이 하면 `santa-cctv.html`)
 - [ ] 에이전트와의 대화 스크린샷 1장 이상
 - [ ] 단톡방에 올린 화면 캡처 1장 (이름과 프로필 사진은 가리기)
 

@@ -41,3 +41,10 @@
 → 사진 속 가족 대신 가상의 남녀를 넣음
 → 1차([gen-first-frame.mjs](gen-first-frame.mjs))는 각도가 안 바뀌어서, 2차([gen-high-angle.mjs](gen-high-angle.mjs))로 천장에서 내려다보게 고침
 → CCTV 글자는 [add-cctv-text.py](add-cctv-text.py)로 넣어 `first-frame.png` 완성
+
+## 6. 5초 영상 만들기
+
+> ㅋㅋㅋ개웃기네 가봐
+
+→ 첫 장면으로 궁디팡팡 영상 1개를 만듦 (fal.ai minimax/h3-max-turbo, 768P 5초, 약 280원). 실제로 쓴 프롬프트는 [gen-video.mjs](gen-video.mjs)에 그대로 있음
+→ CCTV 글자는 [finish-video.mjs](finish-video.mjs)로 넣음
