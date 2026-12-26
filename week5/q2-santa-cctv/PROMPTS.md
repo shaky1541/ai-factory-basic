@@ -56,3 +56,13 @@
 > 귤도듁 ㄱㄱ
 
 → 같은 첫 장면으로 귤 도둑 영상 `santa-cctv-tangerine.mp4`를 하나 더 만듦 (5초, 약 280원). 실제로 쓴 프롬프트는 [gen-video-tangerine.mjs](gen-video-tangerine.mjs)에 그대로 있음
+
+## 8. 단톡방용 확대 버전
+
+> 이건 집이라서 보내기가좀..단톡방은 좀부끄럽당
+
+> 아니 그건 뭐 푸시하는거는상관없어
+
+> 귤도득영상이랑 탁자만 확대해서 보여주라그럼
+
+→ 귤 도둑 영상에서 고양이와 탁자만 확대한 `santa-cctv-zoom.mp4`를 만듦 (0원, [zoom-video.mjs](zoom-video.mjs))
