@@ -34,3 +34,18 @@
 | `badges.html`, `badges.png` | 사원증과 캡처 |
 | `PROMPTS.md` | 에이전트에게 한 말 |
 | `screenshots/` | 대화와 작업 화면 캡처 |
+
+## 스크린샷
+
+| 순서 | 화면 |
+| --- | --- |
+| [01](screenshots/01-team-chat.png) | 논문 쓰는 대학원생에게 맞는 팀을 만들어 달라고 한 대화 |
+| [02](screenshots/02-first-day-chat.png) | 첫 출근. 직원 셋에게 동시에 맡기는 중 |
+| [03](screenshots/03-first-day-report.png) | 첫 출근 보고. 내가 결정할 것만 정리해 줌 |
+| [04](screenshots/04-badge-chat.png) | 사원증을 만들어 달라고 한 대화 |
+| [05](screenshots/05-badge-before.png) | 고치기 전 사원증 (토끼 대리, 냥이 주임, 햄 인턴) |
+| [06](screenshots/06-persona-chat.png) | 성격과 말투를 고친 대화 |
+| [07](screenshots/07-three-working.png) | **직원 3명이 동시에 일하는 화면** |
+| [08](screenshots/08-chatroom-share.png) | 단톡방에 올린 화면 |
+
+![직원 3명이 동시에 일하는 화면](screenshots/07-three-working.png)
