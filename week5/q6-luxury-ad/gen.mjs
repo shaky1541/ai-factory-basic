@@ -11,8 +11,12 @@ const KEY = process.env.FAL_KEY || readFileSync(join(here, "../../.env"), "utf8"
 const headers = { Authorization: `Key ${KEY}`, "Content-Type": "application/json" };
 const json = (f) => JSON.parse(readFileSync(join(here, f), "utf8"));
 const image = (f, type) => `data:image/${type};base64,` + readFileSync(join(here, f)).toString("base64");
+const cutBody = () => {
+  const { references = ["item.jpg"], ...input } = json("ad-cut.json");
+  return { ...input, image_urls: references.map((f) => image(f, f.endsWith(".png") ? "png" : "jpeg")) };
+};
 const job = mode === "cut"
-  ? { model: "fal-ai/nano-banana/edit", out: "ad-cut.png", body: { ...json("ad-cut.json"), image_urls: [image("item.jpg", "jpeg")] } }
+  ? { model: "fal-ai/nano-banana/edit", out: "ad-cut.png", body: cutBody() }
   : { model: "minimax/h3-max-turbo/image-to-video", out: "ad-raw.mp4", body: { ...json("ad-video.json"), prompt_expansion_mode: "disabled", image_url: image("ad-cut.png", "png") } };
 const r = await fetch(`https://queue.fal.run/${job.model}`, { method: "POST", headers, body: JSON.stringify(job.body) });
 if (!r.ok) throw new Error(`요청 실패 ${r.status}: ${(await r.text()).slice(0, 500)}`);
