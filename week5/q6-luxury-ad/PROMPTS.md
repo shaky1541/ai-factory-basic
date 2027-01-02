@@ -54,3 +54,9 @@
 - 광고 컷: [ad-cut.json](ad-cut.json), 모델 `fal-ai/nano-banana/edit`
 - 5초 영상: [ad-video.json](ad-video.json), 모델 `minimax/h3-max-turbo/image-to-video`
 - 실행: [gen.mjs](gen.mjs)
+
+## 5. 광고 컷 만들기
+
+> 응 「단추 하나로, 다른 계절이 된다」로 광고 컷 만들어줘~
+
+→ 문구 1번으로 정하고 `ad-cut.json`으로 `ad-cut.png`를 1장 만듦
