@@ -8,7 +8,7 @@
 
 - [x] `item.jpg`: 물건 사진
 - [x] `ad-plan.md`: 광고 기획
-- [ ] `ad-cut.png`: 광고 컷 그림
+- [x] `ad-cut.png`: 광고 컷 그림
 - [ ] `ad.mp4`: 5초 광고 영상
 - [ ] `screenshots/`: 에이전트와의 대화 스크린샷 1장 이상
 - [ ] `screenshots/`: 단톡방에 올린 화면 캡처 1장 (이름과 프로필 사진은 가리기)
