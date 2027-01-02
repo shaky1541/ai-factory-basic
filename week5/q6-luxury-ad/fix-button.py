@@ -16,7 +16,7 @@ def cover(box, dx, dy=0, blur=3):  # 옆의 털을 가져와 덮기
 cx, cy, rx, ry = 686, 322, 14, 18
 btn = o.crop((cx-24, cy-24, cx+24, cy+24))
 mask = ellipse_mask(btn.size, (24-rx, 24-ry, 24+rx, 24+ry), 0.7)
-cover((666, 300, 707, 345), 0, -46)   # 원래 단추
+cover((650, 300, 708, 345), 0, -46)   # 원래 단추
 cover((680, 340, 697, 372), -24)   # 남는 끈
 
 def put(x, y, k):
