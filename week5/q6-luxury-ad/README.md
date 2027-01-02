@@ -5,7 +5,7 @@
 ## 제출물
 
 - [ ] `item.jpg`: 물건 사진
-- [ ] `ad-plan.md`: 광고 기획
+- [x] `ad-plan.md`: 광고 기획
 - [ ] `ad-cut.png`: 광고 컷 그림
 - [ ] `ad.mp4`: 5초 광고 영상
 - [ ] `screenshots/`: 에이전트와의 대화 스크린샷 1장 이상
