@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도치 논문 연구소 AI 사업부 사원증</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh;
+    padding: 0 24px 40px;
+    background: #e9e4d8;
+    color: #2b2a27;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    word-break: keep-all;
+  }
+  /* 사원증을 걸어 두는 나무 봉 */
+  .rail { height: 26px; margin: 0 -24px; background: #8a6543; border-bottom: 5px solid #6d4e32; }
+  .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 36px; }
+  .badge { width: 330px; display: flex; flex-direction: column; align-items: center; }
+  .rabbit  { --main: #b8476a; --soft: #f9e3ea; }
+  .cat     { --main: #2f6f73; --soft: #dceeed; }
+  .hamster { --main: #a85f12; --soft: #fbe8cd; }
+
+  .strap { display: block; width: 200px; height: 150px; position: relative; z-index: 1; }
+  .strap path { stroke: var(--main); stroke-width: 15; fill: none; }
+  .strap .shade { stroke: #0002; stroke-width: 2; }
+  .strap .metal { fill: #c9ccd0; stroke: #7f858c; stroke-width: 2; }
+
+  .card {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-top: -24px;
+    background: #fff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 10px 22px #4a3a2540;
+  }
+  .top { background: var(--main); color: #fff; text-align: center; padding: 15px 16px 62px; }
+  .hole { width: 58px; height: 11px; margin: 0 auto 12px; border-radius: 9px; background: #e9e4d8; box-shadow: inset 0 2px 3px #0005; }
+  .company { font-size: 17px; font-weight: 700; }
+  .face {
+    width: 124px; height: 124px; margin: -50px auto 0;
+    display: grid; place-items: center;
+    font-size: 78px; line-height: 1;
+    background: var(--soft);
+    border: 5px solid #fff; border-radius: 50%;
+  }
+  h1 { margin-top: 8px; text-align: center; font-size: 30px; }
+  .quote { padding: 4px 20px 0; text-align: center; color: var(--main); font-weight: 700; font-size: 16px; }
+  dl { padding: 16px 22px 0; font-size: 15px; line-height: 1.5; }
+  dl div { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid #e8e6e1; }
+  dt { flex: 0 0 62px; color: #6b6861; }
+  dd { font-weight: 600; }
+  .today { margin: 16px 22px 20px; padding: 13px 15px; border-radius: 12px; background: var(--soft); font-size: 15px; line-height: 1.5; }
+  .today strong { display: block; color: var(--main); }
+  .bar { margin-top: auto; height: 34px; margin-inline: 22px; background: repeating-linear-gradient(90deg, #2b2a27 0 2px, #fff 2px 5px, #2b2a27 5px 9px, #fff 9px 11px, #2b2a27 11px 12px, #fff 12px 16px); }
+  .no { padding: 5px 0 16px; text-align: center; font-size: 13px; color: #6b6861; }
+</style>
+</head>
+<body>
+<div class="rail"></div>
+<main class="badges">
+
+  <article class="badge rabbit">
+    <svg class="strap" viewBox="0 0 200 150" aria-hidden="true">
+      <path d="M40 0 L97 104 M160 0 L103 104"/><path class="shade" d="M40 0 L97 104 M160 0 L103 104"/>
+      <rect class="metal" x="84" y="98" width="32" height="18" rx="4"/><rect class="metal" x="93" y="116" width="14" height="32" rx="6"/>
+    </svg>
+    <div class="card">
+      <div class="top"><div class="hole"></div><div class="company">도치 논문 연구소 AI 사업부</div></div>
+      <div class="face">🐰</div>
+      <h1>토끼 대리</h1>
+      <p class="quote">“깡충! 새 단어 잡아 왔습니다.”</p>
+      <dl>
+        <div><dt>맡은 일</dt><dd>논문 속 원어 정리, 번역어 통일</dd></div>
+        <div><dt>성격</dt><dd>귀 밝고 발 빠름. 낯선 단어엔 귀부터 쫑긋</dd></div>
+        <div><dt>입사일</dt><dd>2027년 1월 2일</dd></div>
+        <div><dt>월급</dt><dd>0원</dd></div>
+      </dl>
+      <p class="today"><strong>오늘 한 일</strong>원어 7개를 용어표로 정리하고, 번역이 엇갈린 단어 2개를 잡아냈다.</p>
+      <div class="bar"></div><p class="no">사번 001 · rabbit.md</p>
+    </div>
+  </article>
+
+  <article class="badge cat">
+    <svg class="strap" viewBox="0 0 200 150" aria-hidden="true">
+      <path d="M40 0 L97 104 M160 0 L103 104"/><path class="shade" d="M40 0 L97 104 M160 0 L103 104"/>
+      <rect class="metal" x="84" y="98" width="32" height="18" rx="4"/><rect class="metal" x="93" y="116" width="14" height="32" rx="6"/>
+    </svg>
+    <div class="card">
+      <div class="top"><div class="hole"></div><div class="company">도치 논문 연구소 AI 사업부</div></div>
+      <div class="face">🐱</div>
+      <h1>냥이 주임</h1>
+      <p class="quote">“번호가 비뚤어졌다냥.”</p>
+      <dl>
+        <div><dt>맡은 일</dt><dd>독후감 정리와 번호 매기기</dd></div>
+        <div><dt>성격</dt><dd>도도하고 깔끔함. 줄이 안 맞으면 앞발로 탁탁</dd></div>
+        <div><dt>입사일</dt><dd>2027년 1월 2일</dd></div>
+        <div><dt>월급</dt><dd>0원</dd></div>
+      </dl>
+      <p class="today"><strong>오늘 한 일</strong>메모 2개를 초안으로 정리하고, 03번과 04번 번호를 이어 붙였다.</p>
+      <div class="bar"></div><p class="no">사번 002 · cat.md</p>
+    </div>
+  </article>
+
+  <article class="badge hamster">
+    <svg class="strap" viewBox="0 0 200 150" aria-hidden="true">
+      <path d="M40 0 L97 104 M160 0 L103 104"/><path class="shade" d="M40 0 L97 104 M160 0 L103 104"/>
+      <rect class="metal" x="84" y="98" width="32" height="18" rx="4"/><rect class="metal" x="93" y="116" width="14" height="32" rx="6"/>
+    </svg>
+    <div class="card">
+      <div class="top"><div class="hole"></div><div class="company">도치 논문 연구소 AI 사업부</div></div>
+      <div class="face">🐹</div>
+      <h1>햄 인턴</h1>
+      <p class="quote">“볼주머니에 논문 넣어 왔습니다!”</p>
+      <dl>
+        <div><dt>맡은 일</dt><dd>국내 논문 최신순으로 찾기</dd></div>
+        <div><dt>성격</dt><dd>쳇바퀴처럼 부지런함. 꼭 확인받고 싶어 함</dd></div>
+        <div><dt>입사일</dt><dd>2027년 1월 2일</dd></div>
+        <div><dt>월급</dt><dd>0원</dd></div>
+      </dl>
+      <p class="today"><strong>오늘 한 일</strong>2024~2026년 국내 논문 3편을 찾아 확인한 링크와 함께 정리했다.</p>
+      <div class="bar"></div><p class="no">사번 003 · hamster.md</p>
+    </div>
+  </article>
+
+</main>
+</body>
+</html>
