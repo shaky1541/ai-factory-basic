@@ -9,7 +9,7 @@
 - [x] `highlight.mp4`: 23초 영상
 - [x] `captions.md`: 자막 대본
 - [x] `screenshots/`: 에이전트와의 대화 스크린샷 2장
-- [ ] 단톡방에 올린 화면 캡처
+- [x] `screenshots/group-chat.png`: 단톡방에 올린 화면 캡처 1장
 
 ## 다시 만들기
 
